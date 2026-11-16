@@ -1111,6 +1111,12 @@ create table if not exists public.student_module_progress (
 
 create index if not exists idx_student_module_progress_turma on public.student_module_progress (turma);
 
+-- fetchTurmaProgressRows (shared/platform-core.js) busca a turma inteira em
+-- páginas de 1000, ordenada por aluno/trilha/módulo. Só com o índice de
+-- turma, o banco reordena a turma toda a cada página; com este, lê já na ordem.
+create index if not exists idx_student_module_progress_turma_ordem
+  on public.student_module_progress (turma, student_email, trilha_key, module_key);
+
 alter table public.student_module_progress enable row level security;
 
 -- select por turma inteira (não só a própria linha): o ranking de cada

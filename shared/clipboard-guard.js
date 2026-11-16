@@ -234,7 +234,19 @@
 
   function setupRealtime() {
     sb.channel('realtime_classroom_settings_' + turma)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'classroom_settings', filter: `id=eq.${turma}` }, fetchState)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'classroom_settings', filter: `id=eq.${turma}` }, (payload) => {
+        // O aviso já traz a linha nova: usa direto, sem buscar de novo.
+        // (Cada aba de aluno, e cada atividade aberta nela, buscava de
+        // novo ao mesmo tempo sempre que o professor mexia numa chave.)
+        const novo = payload && payload.new;
+        if (novo && 'clipboard_blocked' in novo) {
+          settingBlocked = !!novo.clipboard_blocked;
+          gravarEstado(turma, settingBlocked);
+          applyBlockedClass();
+          return;
+        }
+        fetchState();
+      })
       .subscribe();
   }
 

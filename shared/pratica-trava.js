@@ -197,9 +197,13 @@
   // Uma conferência por vez: ligar e desligar rápido na Gestão não pode
   // deixar duas ativações correndo juntas.
   let fila = Promise.resolve();
-  function conferirChave() {
+  // payload = aviso do Realtime (opcional): já traz a linha nova, então usa
+  // direto em vez de cada atividade aberta buscar de novo ao mesmo tempo.
+  function conferirChave(payload) {
+    const novo = payload && payload.new;
+    const doAviso = novo && 'trava_praticas' in novo ? !!novo.trava_praticas : null;
     fila = fila.then(async () => {
-      if (await travaLigada()) await ativar();
+      if (doAviso !== null ? doAviso : await travaLigada()) await ativar();
       else desativar();
     });
   }

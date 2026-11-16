@@ -1215,7 +1215,7 @@
     if (!sbClient || currentUser.role !== 'aluno' || !paramUser) return {};
     try {
       const { data } = await sbClient.from('student_module_progress')
-        .select('trilha_key, module_key, progress_current, completed')
+        .select('trilha_key, module_key, progress_current, progress_total, completed')
         .eq('turma', cfg.id).eq('student_email', paramUser);
       const map = {};
       (data || []).forEach(r => { map[`${r.trilha_key}::${r.module_key}`] = r; });
@@ -1276,13 +1276,47 @@
   // student_module_progress ANTES do fetchRemoteModuleProgress()+upserts
   // acima completarem (a corrida existia mesmo antes desta função ganhar o
   // fetch extra, mas ele deixou a janela grande o bastante pra aparecer).
+  //
+  // Uma gravação só, com todas as linhas juntas, e só dos módulos que MUDARAM
+  // em relação ao que já está no Supabase. Antes era um pedido por módulo
+  // (94 a 120 por turma), mesmo sem nada mudar, a cada vez que o aluno abria
+  // o portal — com a turma chegando junto, eram milhares de pedidos de uma
+  // vez, e o portal de todo mundo (professor incluído) ficava lento.
   async function syncAllModulesProgress() {
+    if (!sbClient || currentUser.role !== 'aluno' || !paramUser) return;
     const remoteMap = await fetchRemoteModuleProgress();
-    const syncs = [];
+    const now = new Date().toISOString();
+    // Map por trilha::módulo: a mesma trilha pode aparecer em mais de uma
+    // matéria, e o Postgres recusa o lote inteiro se a mesma linha vier duas vezes.
+    const linhas = new Map();
     allTrilhas().forEach(trilha => {
-      (trilha.modules || []).forEach(mod => syncs.push(syncModuleProgress(trilha, mod, remoteMap)));
+      if (isRecuperacaoTrilha(trilha)) return;
+      (trilha.modules || []).forEach(mod => {
+        const chave = `${trilha.key}::${mod.key}`;
+        if (linhas.has(chave)) return;
+        const { current, total, completed } = getModuleProgress(mod);
+        const remote = remoteMap[chave];
+        if (isLocalBehindRemote({ current, completed }, remote)) return;
+        if (remote && (remote.progress_current || 0) === current && remote.progress_total === total && !!remote.completed === !!completed) return;
+        linhas.set(chave, {
+          student_email: paramUser,
+          student_name: currentUser.nome,
+          turma: cfg.id,
+          trilha_key: trilha.key,
+          module_key: mod.key,
+          progress_current: current,
+          progress_total: total,
+          completed,
+          updated_at: now
+        });
+      });
     });
-    await Promise.all(syncs);
+    if (linhas.size === 0) return;
+    try {
+      await sbClient.from('student_module_progress').upsert(Array.from(linhas.values()), { onConflict: 'student_email,trilha_key,module_key' });
+    } catch (e) {
+      // best-effort, igual syncModuleProgress
+    }
   }
 
   // Mesma comparação de shared/progress-sync.js (isRemoteFurtherAlong lá) —
@@ -2129,6 +2163,7 @@
       status.textContent = `Erro ao salvar (rodou o sql/supabase-setup-completo.sql no Supabase?): ${error.message}`;
       return false;
     }
+    gestaoHorarioAcesso = { restrito, inicio: inicio || '', fim: fim || '' };
     status.textContent = `Salvo às ${new Date().toLocaleTimeString('pt-BR')}.`;
     return true;
   }
@@ -2146,10 +2181,10 @@
     const bimestreAtual = currentBimestreNum();
     if (!bimestreAtual) return;
     const atual = !!(bimestreDatesCache[bimestreAtual] || {}).notas_liberadas;
-    await sbClient.from('bimestre_dates').upsert({
+    const { error } = await sbClient.from('bimestre_dates').upsert({
       turma: cfg.id, bimestre: bimestreAtual, notas_liberadas: !atual, updated_at: new Date().toISOString()
     }, { onConflict: 'turma,bimestre' });
-    await fetchBimestreDates();
+    if (!error) bimestreDatesCache[bimestreAtual] = { ...(bimestreDatesCache[bimestreAtual] || {}), notas_liberadas: !atual };
   }
 
   // Liga/desliga visual de uma "chave" (ver .toggle-switch no CSS).
@@ -2165,8 +2200,13 @@
   // fonte diferente por baixo (classroom_settings, student_overrides
   // agregado, bimestre_dates do bimestre atual), mas a UI trata os três do
   // mesmo jeito: uma chave verde (liberado) ou vermelha (bloqueado).
-  async function renderGestaoToggles() {
-    await Promise.all([fetchClipboardStateGestao(), fetchHorarioAcessoGestao(), fetchTravaPraticasGestao(), fetchGestaoOverrides(), fetchBimestreDates()]);
+  // { buscar: false } = só redesenha com o que já está em cache — usado logo
+  // depois de o professor clicar numa chave: quem salvou já atualizou o
+  // cache, então não precisa esperar mais 5 buscas no Supabase pra chave mudar.
+  async function renderGestaoToggles(opcoes) {
+    if (!opcoes || opcoes.buscar !== false) {
+      await Promise.all([fetchClipboardStateGestao(), fetchHorarioAcessoGestao(), fetchTravaPraticasGestao(), fetchGestaoOverrides(), fetchBimestreDates()]);
+    }
 
     setToggleState('toggleClipboard', !gestaoClipboardBlocked);
 
@@ -3173,7 +3213,22 @@
   // perdia linhas de alunos arbitrários e o ranking/relatórios os mostravam
   // com % menor do que o real. Pagina em blocos de 1000 com ordem estável
   // (sem order, o corte seguia a ordem física da tabela, que muda a cada upsert).
-  async function fetchTurmaProgressRows(columns) {
+  // Abrir a Gestão pede o progresso da turma inteira 3 ou 4 vezes ao mesmo
+  // tempo (Notas, Relatório de Notas, Atividade e Inatividade, ranking).
+  // Enquanto uma busca igual estiver em andamento, quem chega depois
+  // espera essa mesma busca em vez de baixar tudo de novo. Não guarda
+  // nada depois que termina, então nunca devolve dado velho.
+  const turmaProgressEmAndamento = {};
+  function fetchTurmaProgressRows(columns) {
+    const chave = columns || '*';
+    if (!turmaProgressEmAndamento[chave]) {
+      turmaProgressEmAndamento[chave] = buscarTurmaProgressRows(columns)
+        .finally(() => { delete turmaProgressEmAndamento[chave]; });
+    }
+    return turmaProgressEmAndamento[chave];
+  }
+
+  async function buscarTurmaProgressRows(columns) {
     const PAGE = 1000;
     const all = [];
     for (let from = 0; ; from += PAGE) {
@@ -3928,7 +3983,46 @@
     offline: { label: '⚫ Offline', color: 'var(--ink-dim)' },
   };
 
+  // Cada aluno grava student_activity a cada 15s (shared/activity-tracker.js)
+  // e o Realtime avisa o professor a CADA gravação. Com a turma cheia, isso
+  // virava várias recargas por segundo do relatório (cada uma baixando todo
+  // o student_module_progress da turma), entupindo a conexão e deixando
+  // lento todo o resto da tela (token, chaves da Gestão). Por isso:
+  // - os avisos do Realtime/poll só AGENDAM uma recarga (no máximo uma a
+  //   cada INATIVIDADE_MIN_MS, nunca duas ao mesmo tempo);
+  // - com a aba do navegador escondida, não recarrega;
+  // - o progresso (só decide "SEM ATIVIDADE") é reaproveitado por até
+  //   INATIVIDADE_PROGRESSO_TTL_MS.
+  const INATIVIDADE_MIN_MS = 5000;
+  const INATIVIDADE_PROGRESSO_TTL_MS = 60000;
+  let inatividadeTimer = null;
+  let inatividadeRodando = false;
+  let inatividadeUltimaMs = 0;
+  let inatividadeProgressoCache = null;
+  let inatividadeProgressoMs = 0;
+
+  function agendarRelatorioInatividade() {
+    if (document.hidden || inatividadeTimer) return;
+    const espera = Math.max(0, inatividadeUltimaMs + INATIVIDADE_MIN_MS - Date.now());
+    inatividadeTimer = setTimeout(async () => {
+      inatividadeTimer = null;
+      if (document.hidden) return;
+      if (inatividadeRodando) { agendarRelatorioInatividade(); return; }
+      await renderRelatorioInatividade();
+    }, espera);
+  }
+
   async function renderRelatorioInatividade() {
+    inatividadeRodando = true;
+    inatividadeUltimaMs = Date.now();
+    try {
+      await renderRelatorioInatividadeAgora();
+    } finally {
+      inatividadeRodando = false;
+    }
+  }
+
+  async function renderRelatorioInatividadeAgora() {
     const tbody = document.getElementById('inatividadeBody');
     const resumo = document.getElementById('inatividadeResumo');
     if (!sbClient) { tbody.innerHTML = noSupabaseRow(5); return; }
@@ -3936,10 +4030,15 @@
     const students = turmaStudents();
     if (students.length === 0) { tbody.innerHTML = noStudentsRow(5); return; }
 
+    const progressoValido = inatividadeProgressoCache && Date.now() - inatividadeProgressoMs < INATIVIDADE_PROGRESSO_TTL_MS;
     const [activityRes, progressRes] = await Promise.all([
       sbClient.from('student_activity').select('*').eq('turma', cfg.id),
-      fetchTurmaProgressRows()
+      progressoValido ? inatividadeProgressoCache : fetchTurmaProgressRows()
     ]);
+    if (!progressoValido && !progressRes.error) {
+      inatividadeProgressoCache = progressRes;
+      inatividadeProgressoMs = Date.now();
+    }
 
     const activityByStudent = {};
     (activityRes.data || []).forEach(r => { activityByStudent[r.student_email] = r; });
@@ -4404,12 +4503,12 @@
     if (!gestaoActivityRealtimeStarted) {
       gestaoActivityRealtimeStarted = true;
       sbClient.channel('realtime_gestao_activity_' + cfg.id)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'student_activity', filter: `turma=eq.${cfg.id}` }, () => renderRelatorioInatividade())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'student_activity', filter: `turma=eq.${cfg.id}` }, agendarRelatorioInatividade)
         .subscribe();
     }
     if (!gestaoActivityPollStarted) {
       gestaoActivityPollStarted = true;
-      setInterval(renderRelatorioInatividade, 15000);
+      setInterval(agendarRelatorioInatividade, 15000);
     }
   }
 
@@ -4419,34 +4518,36 @@
   async function setGamesUnlockedForTurma(unlocked) {
     if (!sbClient) return;
     const rows = turmaStudents().map(u => ({ student_email: u.email, games_unlocked: unlocked, updated_at: new Date().toISOString() }));
-    if (rows.length) await sbClient.from('student_overrides').upsert(rows, { onConflict: 'student_email' });
+    if (!rows.length) return;
+    const { error } = await sbClient.from('student_overrides').upsert(rows, { onConflict: 'student_email' });
+    if (!error) rows.forEach(r => { gestaoOverridesCache[r.student_email] = unlocked; });
   }
 
   function setupGestaoButtons() {
     document.getElementById('toggleClipboard').addEventListener('click', async () => {
       await toggleClipboardBlock();
-      renderGestaoToggles();
+      renderGestaoToggles({ buscar: false });
     });
     document.getElementById('toggleTravaPraticas').addEventListener('click', async () => {
       await toggleTravaPraticas();
-      renderGestaoToggles();
+      renderGestaoToggles({ buscar: false });
     });
     // Chave verde (livre) → vermelha (só no horário) e vice-versa; "Salvar
     // horário" grava os horários mantendo a chave como está.
     document.getElementById('toggleHorario').addEventListener('click', async () => {
-      if (await salvarHorarioAcesso(!gestaoHorarioAcesso.restrito)) renderGestaoToggles();
+      if (await salvarHorarioAcesso(!gestaoHorarioAcesso.restrito)) renderGestaoToggles({ buscar: false });
     });
     document.getElementById('btnSalvarHorarioAcesso').addEventListener('click', async () => {
-      if (await salvarHorarioAcesso(gestaoHorarioAcesso.restrito)) renderGestaoToggles();
+      if (await salvarHorarioAcesso(gestaoHorarioAcesso.restrito)) renderGestaoToggles({ buscar: false });
     });
     document.getElementById('toggleJogos').addEventListener('click', async () => {
       const ligar = !document.getElementById('toggleJogos').classList.contains('on');
       await setGamesUnlockedForTurma(ligar);
-      renderGestaoToggles();
+      renderGestaoToggles({ buscar: false });
     });
     document.getElementById('toggleNotas').addEventListener('click', async () => {
       await toggleNotasLiberadas();
-      renderGestaoToggles();
+      renderGestaoToggles({ buscar: false });
     });
 
     // Chave 🔑 (ao lado do Perfil, só professor): abre o card mínimo
@@ -4873,7 +4974,7 @@
     if (accentAnimTimer) return;
     accentAnimTimer = setInterval(() => {
       const atual = ACCENT_PRESETS[prefs.accentKey] || ACCENT_PRESETS.padrao;
-      if (!atual.anim) return;
+      if (!atual.anim || document.hidden) return;
       const c = accentAnimColors(atual.anim);
       const roots = [document.documentElement];
       const frames = [document.getElementById('gameFrame'), ...document.querySelectorAll('iframe[id^="moduleFrame_"]')];

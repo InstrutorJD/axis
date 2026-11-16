@@ -88,8 +88,13 @@
     if (fechado) mostrarBloqueio(); else esconderBloqueio();
   }
 
-  async function buscarRegra() {
-    const { data, error } = await sb.from('classroom_settings')
+  // payload = aviso do Realtime (opcional): ele já traz a linha nova, então
+  // não precisa buscar de novo — cada aba de aluno buscava ao mesmo tempo
+  // sempre que o professor mexia em qualquer chave da Gestão.
+  async function buscarRegra(payload) {
+    const novo = payload && payload.new;
+    const usarAviso = novo && 'acesso_restrito' in novo;
+    const { data, error } = usarAviso ? { data: novo, error: null } : await sb.from('classroom_settings')
       .select('acesso_restrito, acesso_inicio, acesso_fim').eq('id', turma).maybeSingle();
     // Erro (ex.: colunas ainda não criadas no Supabase) = sem restrição.
     regra = !error && data && data.acesso_restrito && data.acesso_inicio && data.acesso_fim
