@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recuperação — Pesquisa: Como a internet chega até você</title>
+<link rel="stylesheet" href="../../../shared/aula-base.css">
+<link rel="stylesheet" href="../../../shared/enigma-logica.css">
+<script>
+  window.ACTIVITY_LOCATION = 'recuperacao_pesquisa_redes';
+</script>
+<script src="../../../shared/supabase-config.js"></script>
+<script src="../../../shared/session.js"></script>
+<script src="../../../shared/vendor/supabase.js"></script>
+<script src="../../../shared/clipboard-guard.js"></script>
+<script src="../../../shared/activity-tracker.js"></script>
+<script src="../../../shared/progress-sync.js"></script>
+<script src="../../../shared/professor-visto.js"></script>
+<script src="../../../shared/gabarito-generator.js"></script>
+<script src="../../../shared/aula-base.js"></script>
+<script src="../../../shared/enigma-logica.js"></script>
+</head>
+<body>
+
+<div class="ab-app">
+  <header class="ab-topo">
+    <div class="ab-topo-titulo">Recuperação — Pesquisa: Como a internet chega até você</div>
+    <div class="ab-topo-etapa">Etapa <span id="lblStepNum">1</span> de <span id="lblStepTotal">3</span></div>
+  </header>
+  <div class="ab-progresso"><div class="ab-progresso-fill" id="progressFill"></div></div>
+  <main class="ab-palco" id="palco">
+    <div class="ab-coluna" id="stepWrap"></div>
+  </main>
+</div>
+
+<script>
+  // Pesquisa escrita à mão (Recuperação, turma Sistemas). O aluno pesquisa
+  // e responde numa folha; o professor confere a folha e dá o visto.
+  EnigmaLogica.iniciar({
+    activityLocation: 'recuperacao_pesquisa_redes',
+    nome: 'Pesquisa: Como a internet chega até você',
+    subtitulo: 'Recuperação · Fundamentos de Redes · Turma Sistemas',
+    abertura: {
+      titulo: '📄 Como a internet chega até você',
+      html: `
+        <p><b>Capacidade:</b> Reconhecer tipos e características (classificação, estrutura e modelos) / Reconhecer componentes e ativos de redes / Identificar tipos e tecnologias de conexão a redes de computadores.</p>
+        <p>Pesquise e responda <b>à mão, numa folha</b>, na ordem das perguntas. No topo da folha, escreva seu <b>nome</b> e a <b>data</b>.</p>
+        <ol>
+          <li>O que é <b>LAN</b>, <b>MAN</b> e <b>WAN</b>? Dê 1 exemplo de cada.</li>
+          <li>Escreva em 1 frase a função de cada equipamento:
+            <ul>
+              <li>modem/ONT</li>
+              <li>roteador</li>
+              <li>switch</li>
+              <li>ponto de acesso Wi-Fi</li>
+            </ul>
+          </li>
+          <li>Escreva 1 vantagem e 1 desvantagem de cada tipo de conexão:
+            <ul>
+              <li>cabo de rede</li>
+              <li>fibra óptica</li>
+              <li>Wi-Fi</li>
+              <li>4G/5G</li>
+            </ul>
+          </li>
+          <li>Quais são as <b>4 camadas do modelo TCP/IP</b>? Escreva o que cada uma faz.</li>
+          <li>Qual a diferença entre <b>IP público</b> e <b>IP privado</b>?</li>
+        </ol>
+        <p><b>Pesquise no Google:</b></p>
+        <ul>
+          <li><code>tipos de rede LAN MAN WAN</code></li>
+          <li><code>diferença roteador switch modem</code></li>
+          <li><code>camadas modelo TCP/IP</code></li>
+        </ul>
+        <blockquote>Quando terminar, entregue a folha ao professor e peça o visto na próxima etapa.</blockquote>`,
+    },
+    fechamento: {
+      titulo: '✅ Pesquisa entregue!',
+      html: '<p>O professor conferiu a sua folha. Guarde suas respostas: elas ajudam a estudar para a próxima avaliação.</p>',
+    },
+    etapas: [
+      {
+        id: 'visto', tipo: 'visto', icone: '✍️',
+        titulo: 'Entrega da folha',
+        intro: '<p>Entregue a folha com as 5 respostas, escritas à mão, com nome e data.</p>',
+      },
+    ],
+  });
+</script>
+
+<script src="../../../shared/vlibras-widget.js"></script>
+</body>
+</html>

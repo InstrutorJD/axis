@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recuperação — Pesquisa: Bancos de dados no dia a dia</title>
+<link rel="stylesheet" href="../../../shared/aula-base.css">
+<link rel="stylesheet" href="../../../shared/enigma-logica.css">
+<script>
+  window.ACTIVITY_LOCATION = 'recuperacao_pesquisa_bd';
+</script>
+<script src="../../../shared/supabase-config.js"></script>
+<script src="../../../shared/session.js"></script>
+<script src="../../../shared/vendor/supabase.js"></script>
+<script src="../../../shared/clipboard-guard.js"></script>
+<script src="../../../shared/activity-tracker.js"></script>
+<script src="../../../shared/progress-sync.js"></script>
+<script src="../../../shared/professor-visto.js"></script>
+<script src="../../../shared/gabarito-generator.js"></script>
+<script src="../../../shared/aula-base.js"></script>
+<script src="../../../shared/enigma-logica.js"></script>
+</head>
+<body>
+
+<div class="ab-app">
+  <header class="ab-topo">
+    <div class="ab-topo-titulo">Recuperação — Pesquisa: Bancos de dados no dia a dia</div>
+    <div class="ab-topo-etapa">Etapa <span id="lblStepNum">1</span> de <span id="lblStepTotal">3</span></div>
+  </header>
+  <div class="ab-progresso"><div class="ab-progresso-fill" id="progressFill"></div></div>
+  <main class="ab-palco" id="palco">
+    <div class="ab-coluna" id="stepWrap"></div>
+  </main>
+</div>
+
+<script>
+  // Pesquisa escrita à mão (Recuperação, turma Sistemas). O aluno pesquisa
+  // e responde numa folha; o professor confere a folha e dá o visto.
+  EnigmaLogica.iniciar({
+    activityLocation: 'recuperacao_pesquisa_bd',
+    nome: 'Pesquisa: Bancos de dados no dia a dia',
+    subtitulo: 'Recuperação · Banco de Dados · Turma Sistemas',
+    abertura: {
+      titulo: '📄 Bancos de dados no dia a dia',
+      html: `
+        <p><b>Capacidade:</b> Distinguir arquitetura de banco de dados de acordo com aplicação.</p>
+        <p>Pesquise e responda <b>à mão, numa folha</b>, na ordem das perguntas. No topo da folha, escreva seu <b>nome</b> e a <b>data</b>.</p>
+        <ol>
+          <li>O que é um <b>banco de dados relacional</b>? Como ele guarda os dados? Cite 2 exemplos de software.</li>
+          <li>O que é um <b>banco de dados NoSQL</b>? Escreva 2 diferenças entre ele e o relacional.</li>
+          <li>Para cada tipo de NoSQL, escreva o que é e 1 software de exemplo:
+            <ul>
+              <li>documento</li>
+              <li>chave-valor</li>
+              <li>colunas</li>
+              <li>grafo</li>
+            </ul>
+          </li>
+          <li>Para cada situação, diga qual tipo de banco usar e por quê:
+            <ul>
+              <li>a) fazer um <b>Pix</b> sem o saldo ficar errado;</li>
+              <li>b) <b>catálogo de loja virtual</b>, em que cada produto tem informações diferentes;</li>
+              <li>c) <b>"pessoas que você talvez conheça"</b> numa rede social.</li>
+            </ul>
+          </li>
+        </ol>
+        <p><b>Pesquise no Google:</b></p>
+        <ul>
+          <li><code>banco de dados relacional e NoSQL diferença</code></li>
+          <li><code>tipos de banco NoSQL exemplos</code></li>
+        </ul>
+        <blockquote>Quando terminar, entregue a folha ao professor e peça o visto na próxima etapa.</blockquote>`,
+    },
+    fechamento: {
+      titulo: '✅ Pesquisa entregue!',
+      html: '<p>O professor conferiu a sua folha. Guarde suas respostas: elas ajudam a estudar para a próxima avaliação.</p>',
+    },
+    etapas: [
+      {
+        id: 'visto', tipo: 'visto', icone: '✍️',
+        titulo: 'Entrega da folha',
+        intro: '<p>Entregue a folha com as 4 respostas, escritas à mão, com nome e data.</p>',
+      },
+    ],
+  });
+</script>
+
+<script src="../../../shared/vlibras-widget.js"></script>
+</body>
+</html>

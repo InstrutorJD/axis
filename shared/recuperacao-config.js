@@ -54,6 +54,35 @@ window.RECUPERACAO_MATERIA = {
           progressKey: 'recuperacao_jogo_progress_', progressTotal: RECUPERACAO_EXTRA_SISTEMAS ? 25 : 17
         }
       ]
-    }
+    },
+    // Só Sistemas: pesquisa escrita à mão, um módulo por tema (o aluno faz
+    // o que o professor indicar). Cada página mostra as perguntas e termina
+    // com o visto do professor, que confere a folha entregue. Sem a trava de
+    // não sair da tela de propósito: o aluno precisa pesquisar no Google.
+    ...(RECUPERACAO_EXTRA_SISTEMAS ? [{
+      key: 'recuperacao-pesquisa',
+      label: 'Pesquisa Escrita à Mão',
+      desc: 'Escolha o tema indicado pelo professor, pesquise as perguntas e responda à mão numa folha, com nome e data. Ao entregar a folha, o professor dá o visto.',
+      modules: [
+        {
+          key: 'bd', title: 'Pesquisa — Bancos de dados no dia a dia',
+          desc: 'Banco de Dados: relacional × NoSQL, os 4 tipos de NoSQL e qual banco usar em cada situação.',
+          icon: '🗄️', src: '../recuperacao/atividades/pesquisa-bd.html', telaCheia: true,
+          progressKey: 'recuperacao_pesquisa_bd_progress_', progressTotal: 1
+        },
+        {
+          key: 'redes', title: 'Pesquisa — Como a internet chega até você',
+          desc: 'Fundamentos de Redes: LAN/MAN/WAN, equipamentos, tipos de conexão, camadas TCP/IP e IP público × privado.',
+          icon: '🌐', src: '../recuperacao/atividades/pesquisa-redes.html', telaCheia: true,
+          progressKey: 'recuperacao_pesquisa_redes_progress_', progressTotal: 1
+        },
+        {
+          key: 'projetos', title: 'Pesquisa — Como um trabalho é organizado',
+          desc: 'Introdução ao Desenvolvimento de Projetos: elementos pré-textuais, textuais e pós-textuais, capa, folha de rosto e referências ABNT.',
+          icon: '📑', src: '../recuperacao/atividades/pesquisa-projetos.html', telaCheia: true,
+          progressKey: 'recuperacao_pesquisa_projetos_progress_', progressTotal: 1
+        }
+      ]
+    }] : [])
   ]
 };
