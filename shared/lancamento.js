@@ -19,9 +19,9 @@
 // Opcional, marcando "Gerar também o arquivo de notas finais": um segundo
 // CSV (notas_<turmas>_<bimestre>.csv) com a nota final de cada aluno em
 // cada UC, no mesmo padrão (todos os campos entre aspas, chave SHA-256,
-// arquivo relido e conferido antes do download). Só lê notas CONGELADAS
-// (bimestre fechado em Gestão → Bloqueios e Liberações): o painel não
-// recalcula nota, e nota final é a que foi fechada.
+// arquivo relido e conferido antes do download). Lê a nota SALVA no banco
+// (manual da matéria ou congelada no fechamento), com o bimestre aberto ou
+// fechado — o painel não recalcula nota (ver gerarNotas).
 //
 // Depende de: PortalSession (shared/session.js) pro cliente do Supabase e
 // das turmas passadas por quem chama (id do Axis + codigoTurma do config.js
@@ -417,12 +417,14 @@ window.Lancamento = (function () {
   }
 
   // turmas: [{ id, codigo, materias: [{ key, uc }] }] — só matérias com
-  // `uc` no config.js. A nota vem de grades.notas_congeladas[key], gravada
-  // ao FECHAR o bimestre (fecharBimestre em platform-core.js); bimestre
-  // aberto → erro, não gera.
+  // `uc` no config.js. Usa a nota que estiver SALVA no banco (tabela
+  // grades), com o bimestre aberto ou fechado: primeiro a nota manual da
+  // matéria (notas_materia, a mesma que substitui a calculada em Lançar
+  // Notas), senão a congelada no fechamento (notas_congeladas). O painel
+  // não recalcula nota: aluno sem nota salva fica fora do arquivo, com aviso.
   async function gerarNotas({ base, turmas, bimestre, sb }) {
     const erros = [];
-    const avisos = { ucSemNota: [], ucSemMateria: [] };
+    const avisos = { ucSemNota: [], alunosSemNota: [], ucSemMateria: [] };
     const saida = [];
     const bim = String(bimestre);
 
@@ -432,19 +434,12 @@ window.Lancamento = (function () {
         erros.push(`${t.codigo}: nenhuma matéria com o campo "uc" no config.js da turma.`);
         continue;
       }
-      const [fechRes, gradesRes, alunosRes] = await Promise.all([
-        sb.from('bimestre_dates').select('fechado').eq('turma', t.id).eq('bimestre', bimestre),
-        sb.from('grades').select('student_email, notas_congeladas').eq('turma', t.id).eq('bimestre', bimestre),
+      const [gradesRes, alunosRes] = await Promise.all([
+        sb.from('grades').select('student_email, notas_materia, notas_congeladas').eq('turma', t.id).eq('bimestre', bimestre),
         sb.from('profiles').select('email, nome').eq('turma', t.id).eq('role', 'aluno').is('archived_at', null),
       ]);
-      if (fechRes.error) throw new Error(`Erro ao ler os bimestres de ${t.codigo}: ${fechRes.error.message}`);
       if (gradesRes.error) throw new Error(`Erro ao ler as notas de ${t.codigo}: ${gradesRes.error.message}`);
       if (alunosRes.error) throw new Error(`Erro ao ler os alunos de ${t.codigo}: ${alunosRes.error.message}`);
-
-      if (!(fechRes.data || []).some(r => r.fechado === true)) {
-        erros.push(`${t.codigo}: o ${bim}º bimestre não está fechado. Feche em Gestão → Bloqueios e Liberações (as notas finais são as congeladas no fechamento).`);
-        continue;
-      }
 
       // Alunos ativos, sem nome vazio nem repetido (o agente casa pelo nome).
       const alunos = (alunosRes.data || []).map(a => ({ email: a.email, nome: a.nome || '' }));
@@ -458,7 +453,16 @@ window.Lancamento = (function () {
       }
       if (!nomesOk) continue;
 
-      const congeladas = new Map((gradesRes.data || []).map(g => [g.student_email, g.notas_congeladas || {}]));
+      const vazia = v => v === null || v === undefined || v === '';
+      const gradePorAluno = new Map((gradesRes.data || []).map(g => [g.student_email, g]));
+      function notaSalva(email, key) {
+        const g = gradePorAluno.get(email);
+        if (!g) return null;
+        const manual = (g.notas_materia || {})[key];
+        if (!vazia(manual)) return manual;
+        const congelada = (g.notas_congeladas || {})[key];
+        return vazia(congelada) ? null : congelada;
+      }
 
       const ucsMapeadas = new Set();
       for (const m of materias) {
@@ -473,21 +477,19 @@ window.Lancamento = (function () {
         const semNota = [];
         const linhasUc = [];
         for (const a of alunos) {
-          const bruto = (congeladas.get(a.email) || {})[m.key];
-          if (bruto === null || bruto === undefined || bruto === '') { semNota.push(a.nome); continue; }
+          const bruto = notaSalva(a.email, m.key);
+          if (bruto === null) { semNota.push(a.nome); continue; }
           const nota = formatarNota(bruto);
           if (nota === null) { erros.push(`${t.codigo} ${m.uc}: nota inválida para ${a.nome} ("${bruto}").`); continue; }
           linhasUc.push({ bimestre: bim, curso: cursos[0], uc: m.uc, turma: t.codigo, aluno: a.nome, nota });
         }
-        // Ninguém com nota = matéria sem trilha nesse bimestre: fica fora.
-        // Só alguns sem nota = lançamento incompleto: bloqueia.
+        // Sem nota salva → fica fora do arquivo, com aviso (não bloqueia).
         if (semNota.length === alunos.length) {
           avisos.ucSemNota.push(`${t.codigo} — ${m.uc}`);
           continue;
         }
         if (semNota.length > 0) {
-          erros.push(`${t.codigo} ${m.uc}: sem nota congelada para ${semNota.sort((x, y) => x.localeCompare(y, 'pt-BR')).join(', ')}.`);
-          continue;
+          avisos.alunosSemNota.push(`${t.codigo} — ${m.uc}: ${semNota.sort((x, y) => x.localeCompare(y, 'pt-BR')).join(', ')}`);
         }
         saida.push(...linhasUc);
       }
@@ -595,7 +597,7 @@ window.Lancamento = (function () {
             <label>Bimestre
               <select id="lancBimestre">${[1, 2, 3, 4].map(n => `<option value="${n}">${n}º bimestre</option>`).join('')}</select>
             </label>
-            <span class="status-msg">Usa as notas congeladas ao fechar o bimestre (Gestão → Bloqueios e Liberações).</span>
+            <span class="status-msg">Usa as notas salvas no banco: a manual da matéria ou, se não houver, a congelada ao fechar o bimestre.</span>
           </div>
         </div>
 
@@ -719,7 +721,8 @@ window.Lancamento = (function () {
       if (res.falha || res.r.erros.length > 0) return htmlBloqueio(res);
       const r = res.r;
       const avisos = [];
-      if (r.avisos.ucSemNota.length) avisos.push(`<p><b>⚠️ UC sem nota de nenhum aluno nesse bimestre</b> (fica fora do arquivo):</p>${listaHtml(r.avisos.ucSemNota)}`);
+      if (r.avisos.ucSemNota.length) avisos.push(`<p><b>⚠️ UC sem nota salva de nenhum aluno nesse bimestre</b> (fica fora do arquivo):</p>${listaHtml(r.avisos.ucSemNota)}`);
+      if (r.avisos.alunosSemNota.length) avisos.push(`<p><b>⚠️ Alunos sem nota salva</b> (ficam fora do arquivo):</p>${listaHtml(r.avisos.alunosSemNota)}`);
       if (r.avisos.ucSemMateria.length) avisos.push(`<p><b>⚠️ UC da base sem matéria ligada no Axis</b> (campo "uc" no config.js; fica fora do arquivo):</p>${listaHtml(r.avisos.ucSemMateria)}`);
 
       // Resumo por UC/turma: nº de alunos, menor e maior nota.
