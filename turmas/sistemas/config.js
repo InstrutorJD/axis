@@ -45,6 +45,7 @@ window.TURMA_CONFIG_SISTEMAS = {
   materias: [
     {
       key: 'banco-dados',
+      uc: 'BANCO DE DADOS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Banco de Dados',
       trilhas: [
         {
@@ -188,6 +189,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'dev-sistemas-1',
+      uc: 'DESENVOLVIMENTO DE SISTEMAS I', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Desenvolvimento de Sistemas 1',
       trilhas: [
         {
@@ -341,6 +343,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'redes-computadores',
+      uc: 'FUNDAMENTO DE REDES DE COMPUTADORES', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Redes de Computadores',
       trilhas: [
         {
@@ -489,6 +492,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'internet-das-coisas',
+      uc: 'INTERNET DAS COISAS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Internet das Coisas',
       trilhas: [
         {
@@ -571,6 +575,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'intro-dev-projetos',
+      uc: 'INTRODUÇÃO AO DESENVOLVIMENTO DE PROJETOS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Introdução de Desenvolvimento de Projetos',
       // A única trilha daqui era o Kickoff do FinancApp, que foi pra trilha
       // única do FinancApp no card "Projetos" (fim deste arquivo) — a
@@ -639,6 +644,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'modelagem-sistemas-1', label: 'Modelagem de Sistemas 1',
+      uc: 'MODELAGEM DE SISTEMAS I', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'modelagem-dados-requisitos',
@@ -745,6 +751,7 @@ window.TURMA_CONFIG_SISTEMAS = {
       // pra turmas/sistemas/atividades/, com o rótulo de turma corrigido
       // dentro de cada arquivo (Turma Jogos Digitais → Turma Sistemas).
       key: 'projeto-vida', label: 'Projeto de Vida',
+      uc: 'PROJETO DE VIDA', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'vida-autoconhecimento',
@@ -894,6 +901,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     {
       // Idem: mesmo conteúdo da turma Jogos Digitais.
       key: 'mundo-trabalho', label: 'Mundo do Trabalho',
+      uc: 'MUNDO DO TRABALHO 4.0', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'mundo-revolucao',
@@ -1053,6 +1061,7 @@ window.TURMA_CONFIG_SISTEMAS = {
     },
     {
       key: 'prog-aplicativos', label: 'Programação de Aplicativos',
+      uc: 'PROGRAMAÇÃO DE APLICATIVOS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'prog-depuracao',

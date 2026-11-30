@@ -44,6 +44,7 @@ window.TURMA_CONFIG_JOGOS = {
   materias: [
     {
       key: 'projeto-vida', label: 'Projeto de Vida',
+      uc: 'PROJETO DE VIDA', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'vida-autoconhecimento',
@@ -285,6 +286,7 @@ window.TURMA_CONFIG_JOGOS = {
     },
     {
       key: 'mundo-trabalho', label: 'Mundo do Trabalho',
+      uc: 'MUNDO DO TRABALHO 4.0', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'mundo-revolucao',
@@ -432,6 +434,7 @@ window.TURMA_CONFIG_JOGOS = {
     },
     {
       key: 'intro-dev-projetos', label: 'Introdução ao Desenvolvimento de Projetos',
+      uc: 'INTRODUÇÃO AO DESENVOLVIMENTO DE PROJETOS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'projetos-metodos',
@@ -558,6 +561,7 @@ window.TURMA_CONFIG_JOGOS = {
     },
     {
       key: 'codificacao-jogos', label: 'Codificação de Jogos',
+      uc: 'CODIFICAÇÃO DE SISTEMAS DE JOGOS DIGITAIS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'cod-ide',
@@ -786,6 +790,7 @@ window.TURMA_CONFIG_JOGOS = {
     },
     {
       key: 'fundamentos-programacao',
+      uc: 'FUNDAMENTOS DE PROGRAMAÇÃO DE JOGOS DIGITAIS', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       label: 'Fundamentos de Programação de Jogos',
       trilhas: [
         {
@@ -1155,6 +1160,7 @@ window.TURMA_CONFIG_JOGOS = {
     },
     {
       key: 'testes-jogos', label: 'Testes de Jogos Digitais',
+      uc: 'TESTES DE JOGOS DIGITAIS I', // nome exato da UC em professor/data/conteudos.csv (arquivo de notas)
       trilhas: [
         {
           key: 'teste-fundamentos',

@@ -45,13 +45,16 @@
   .lanc-erro-texto{ color:var(--pr-danger); }
   .lanc-resumo{ margin-top:20px; padding-top:16px; border-top:1px solid var(--pr-border); font-size:14px; }
   .lanc-resumo > p{ margin:12px 0 4px; }
+  .lanc-subtitulo{ margin:0 0 4px; font-size:16px; font-weight:700; }
+  .lanc-notas-opcoes{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:15px; }
+  .lanc-notas-opcoes select{ margin-left:6px; }
   .lanc-lista{ margin:4px 0 8px; padding-left:20px; font-size:13px; max-height:180px; overflow-y:auto; }
 </style>
 
 <script src="../shared/supabase-config.js"></script>
 <script src="../shared/vendor/supabase.js"></script>
 <script src="../shared/session.js"></script>
-<!-- Só pelo campo codigoTurma, usado no arquivo de lançamento. -->
+<!-- Só pelo codigoTurma e pelo `uc` das matérias, usados no arquivo de lançamento. -->
 <script src="../turmas/jogos/config.js"></script>
 <script src="../turmas/sistemas/config.js"></script>
 <script src="../shared/lancamento.js"></script>
@@ -245,7 +248,11 @@ setInterval(atualizarRelogio, 1000);
   document.getElementById('btnGerarLancamento').addEventListener('click', () => {
     const turmas = [window.TURMA_CONFIG_JOGOS, window.TURMA_CONFIG_SISTEMAS]
       .filter(c => c && c.codigoTurma)
-      .map(c => ({ id: c.id, codigo: c.codigoTurma, label: c.label }));
+      .map(c => ({
+        id: c.id, codigo: c.codigoTurma, label: c.label,
+        // Matéria → UC da base, pro arquivo de notas (campo `uc` no config.js).
+        materias: (c.materias || []).filter(m => m.uc).map(m => ({ key: m.key, uc: m.uc })),
+      }));
     window.Lancamento.abrir({ urlBase: 'data/conteudos.csv', turmas });
   });
 

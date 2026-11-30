@@ -16,11 +16,20 @@
 //   é recalculada ao ler a base E de novo no arquivo gerado, antes de
 //   liberar o download. Qualquer divergência bloqueia.
 //
+// Opcional, marcando "Gerar também o arquivo de notas finais": um segundo
+// CSV (notas_<turmas>_<bimestre>.csv) com a nota final de cada aluno em
+// cada UC, no mesmo padrão (todos os campos entre aspas, chave SHA-256,
+// arquivo relido e conferido antes do download). Só lê notas CONGELADAS
+// (bimestre fechado em Gestão → Bloqueios e Liberações): o painel não
+// recalcula nota, e nota final é a que foi fechada.
+//
 // Depende de: PortalSession (shared/session.js) pro cliente do Supabase e
-// das turmas passadas por quem chama (id do Axis + codigoTurma do config.js).
+// das turmas passadas por quem chama (id do Axis + codigoTurma do config.js
+// + matérias com o campo `uc`, que liga a matéria à UC da base).
 window.Lancamento = (function () {
   const CABECALHO_BASE = ['data', 'curso', 'uc', 'turma', 'capacidade', 'chave'];
   const CABECALHO_SAIDA = [...CABECALHO_BASE, 'chamada', 'faltosos'];
+  const CABECALHO_NOTAS = ['bimestre', 'curso', 'uc', 'turma', 'aluno', 'nota', 'chave'];
   const MAX_ERROS_NA_TELA = 40;
 
   // ---------- CSV ----------
@@ -143,10 +152,19 @@ window.Lancamento = (function () {
 
   // ---------- Chave ----------
 
-  async function calcularChave(data, uc, turma, capacidade) {
-    const bytes = new TextEncoder().encode(`${data}|${uc}|${turma}|${capacidade}`);
-    const hash = await crypto.subtle.digest('SHA-256', bytes);
+  async function hash16(texto) {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
     return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  }
+
+  function calcularChave(data, uc, turma, capacidade) {
+    return hash16(`${data}|${uc}|${turma}|${capacidade}`);
+  }
+
+  // Chave do arquivo de notas: bimestre|uc|turma|aluno|nota, com a nota já
+  // no texto do arquivo ("6,7").
+  function calcularChaveNota(bimestre, uc, turma, aluno, nota) {
+    return hash16(`${bimestre}|${uc}|${turma}|${aluno}|${nota}`);
   }
 
   function chaveComposta(data, uc, turma) {
@@ -382,6 +400,147 @@ window.Lancamento = (function () {
     return erros;
   }
 
+  // ---------- Notas finais ----------
+
+  // 0 a 10, uma casa decimal, vírgula ("6,7", "10,0"). Fora disso → null.
+  // O +1e-9 corrige o float (6.65 * 10 = 66.4999…, que arredondaria pra baixo).
+  function formatarNota(v) {
+    const n = (v === '' || v === null || v === undefined) ? NaN : Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+    return (Math.round(n * 10 + 1e-9) / 10).toFixed(1).replace('.', ',');
+  }
+
+  function compararNotas(a, b) {
+    return a.turma.localeCompare(b.turma, 'pt-BR')
+      || a.uc.localeCompare(b.uc, 'pt-BR')
+      || a.aluno.localeCompare(b.aluno, 'pt-BR');
+  }
+
+  // turmas: [{ id, codigo, materias: [{ key, uc }] }] — só matérias com
+  // `uc` no config.js. A nota vem de grades.notas_congeladas[key], gravada
+  // ao FECHAR o bimestre (fecharBimestre em platform-core.js); bimestre
+  // aberto → erro, não gera.
+  async function gerarNotas({ base, turmas, bimestre, sb }) {
+    const erros = [];
+    const avisos = { ucSemNota: [], ucSemMateria: [] };
+    const saida = [];
+    const bim = String(bimestre);
+
+    for (const t of turmas) {
+      const materias = t.materias || [];
+      if (materias.length === 0) {
+        erros.push(`${t.codigo}: nenhuma matéria com o campo "uc" no config.js da turma.`);
+        continue;
+      }
+      const [fechRes, gradesRes, alunosRes] = await Promise.all([
+        sb.from('bimestre_dates').select('fechado').eq('turma', t.id).eq('bimestre', bimestre),
+        sb.from('grades').select('student_email, notas_congeladas').eq('turma', t.id).eq('bimestre', bimestre),
+        sb.from('profiles').select('email, nome').eq('turma', t.id).eq('role', 'aluno').is('archived_at', null),
+      ]);
+      if (fechRes.error) throw new Error(`Erro ao ler os bimestres de ${t.codigo}: ${fechRes.error.message}`);
+      if (gradesRes.error) throw new Error(`Erro ao ler as notas de ${t.codigo}: ${gradesRes.error.message}`);
+      if (alunosRes.error) throw new Error(`Erro ao ler os alunos de ${t.codigo}: ${alunosRes.error.message}`);
+
+      if (!(fechRes.data || []).some(r => r.fechado === true)) {
+        erros.push(`${t.codigo}: o ${bim}º bimestre não está fechado. Feche em Gestão → Bloqueios e Liberações (as notas finais são as congeladas no fechamento).`);
+        continue;
+      }
+
+      // Alunos ativos, sem nome vazio nem repetido (o agente casa pelo nome).
+      const alunos = (alunosRes.data || []).map(a => ({ email: a.email, nome: a.nome || '' }));
+      if (alunos.length === 0) { erros.push(`${t.codigo}: nenhum aluno ativo.`); continue; }
+      const nomes = new Set();
+      let nomesOk = true;
+      for (const a of alunos) {
+        if (a.nome.trim() === '') { erros.push(`${t.codigo}: aluno sem nome cadastrado (${a.email}).`); nomesOk = false; continue; }
+        if (nomes.has(a.nome)) { erros.push(`${t.codigo}: dois alunos com o mesmo nome "${a.nome}".`); nomesOk = false; }
+        nomes.add(a.nome);
+      }
+      if (!nomesOk) continue;
+
+      const congeladas = new Map((gradesRes.data || []).map(g => [g.student_email, g.notas_congeladas || {}]));
+
+      const ucsMapeadas = new Set();
+      for (const m of materias) {
+        if (ucsMapeadas.has(m.uc)) { erros.push(`${t.codigo}: a UC "${m.uc}" está em mais de uma matéria no config.js.`); continue; }
+        ucsMapeadas.add(m.uc);
+        // Busca exata uc + turma na base: dela vem o curso (tem que ser único).
+        const cursos = [...new Set(base.linhas.filter(l => l.uc === m.uc && l.turma === t.codigo).map(l => l.curso))];
+        if (cursos.length !== 1) {
+          erros.push(`${t.codigo} ${m.uc}: a base de conteúdos tem ${cursos.length} cursos para essa UC (esperado 1).`);
+          continue;
+        }
+        const semNota = [];
+        const linhasUc = [];
+        for (const a of alunos) {
+          const bruto = (congeladas.get(a.email) || {})[m.key];
+          if (bruto === null || bruto === undefined || bruto === '') { semNota.push(a.nome); continue; }
+          const nota = formatarNota(bruto);
+          if (nota === null) { erros.push(`${t.codigo} ${m.uc}: nota inválida para ${a.nome} ("${bruto}").`); continue; }
+          linhasUc.push({ bimestre: bim, curso: cursos[0], uc: m.uc, turma: t.codigo, aluno: a.nome, nota });
+        }
+        // Ninguém com nota = matéria sem trilha nesse bimestre: fica fora.
+        // Só alguns sem nota = lançamento incompleto: bloqueia.
+        if (semNota.length === alunos.length) {
+          avisos.ucSemNota.push(`${t.codigo} — ${m.uc}`);
+          continue;
+        }
+        if (semNota.length > 0) {
+          erros.push(`${t.codigo} ${m.uc}: sem nota congelada para ${semNota.sort((x, y) => x.localeCompare(y, 'pt-BR')).join(', ')}.`);
+          continue;
+        }
+        saida.push(...linhasUc);
+      }
+
+      const ucsBase = [...new Set(base.linhas.filter(l => l.turma === t.codigo).map(l => l.uc))];
+      ucsBase.filter(uc => !ucsMapeadas.has(uc)).forEach(uc => avisos.ucSemMateria.push(`${t.codigo} — ${uc}`));
+    }
+
+    const chaves = await Promise.all(saida.map(l => calcularChaveNota(l.bimestre, l.uc, l.turma, l.aluno, l.nota)));
+    const linhas = saida.map((l, i) => Object.freeze({ ...l, chave: chaves[i] })).sort(compararNotas);
+    const csv = montarCsv(CABECALHO_NOTAS, linhas);
+    if (erros.length === 0) erros.push(...await conferirArquivoNotas(csv, linhas));
+
+    const codigos = [...turmas].map(t => t.codigo).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const nomeArquivo = `notas_${codigos.map(c => c.replace(/\s+/g, '')).join('+')}_${bim}.csv`;
+    return { linhas, csv, avisos, erros, nomeArquivo };
+  }
+
+  // Relê o arquivo de notas JÁ GERADO, confere o formato da nota e
+  // recalcula a chave de cada linha. Divergência → download bloqueado.
+  async function conferirArquivoNotas(csv, esperado) {
+    const erros = [];
+    let registros;
+    try {
+      registros = lerCsv(csv);
+    } catch (e) {
+      return [`Arquivo de notas ilegível: ${e.message}`];
+    }
+    const cab = registros[0] ? registros[0].campos : [];
+    if (cab.join(',') !== CABECALHO_NOTAS.join(',')) return ['Arquivo de notas com cabeçalho errado.'];
+    const corpo = registros.slice(1);
+    if (corpo.length !== esperado.length) {
+      return [`Arquivo de notas com ${corpo.length} linhas, o esperado era ${esperado.length}.`];
+    }
+    for (let i = 0; i < corpo.length; i++) {
+      const reg = corpo[i];
+      const rotulo = `Arquivo de notas, linha ${reg.linha}`;
+      if (reg.campos.length !== CABECALHO_NOTAS.length) { erros.push(`${rotulo}: número de colunas errado.`); continue; }
+      const l = {};
+      CABECALHO_NOTAS.forEach((col, j) => { l[col] = reg.campos[j]; });
+      if (!/^\d{1,2},\d$/.test(l.nota) || Number(l.nota.replace(',', '.')) > 10) {
+        erros.push(`${rotulo}: nota fora do formato "6,7" ou acima de 10.`);
+        continue;
+      }
+      const recalculada = await calcularChaveNota(l.bimestre, l.uc, l.turma, l.aluno, l.nota);
+      if (recalculada !== l.chave) { erros.push(`${rotulo}: chave recalculada não bate com a coluna chave.`); continue; }
+      if (CABECALHO_NOTAS.some(col => esperado[i][col] !== l[col])) {
+        erros.push(`${rotulo}: conteúdo relido diferente do gerado.`);
+      }
+    }
+    return erros;
+  }
+
   // ---------- Tela (modal) ----------
 
   function esc(s) {
@@ -429,6 +588,17 @@ window.Lancamento = (function () {
           </div>
         </div>
 
+        <div class="pf-perso-section">
+          <div class="pf-perso-label">Notas finais</div>
+          <label class="lanc-turma"><input type="checkbox" id="lancNotas"> Gerar também o arquivo de notas</label>
+          <div id="lancNotasOpcoes" class="lanc-notas-opcoes" hidden>
+            <label>Bimestre
+              <select id="lancBimestre">${[1, 2, 3, 4].map(n => `<option value="${n}">${n}º bimestre</option>`).join('')}</select>
+            </label>
+            <span class="status-msg">Usa as notas congeladas ao fechar o bimestre (Gestão → Bloqueios e Liberações).</span>
+          </div>
+        </div>
+
         <div class="lanc-acoes">
           <button type="button" class="btn btn-secondary" id="lancFechar">Fechar</button>
           <button type="button" class="btn" id="lancGerar" disabled>Gerar</button>
@@ -439,7 +609,19 @@ window.Lancamento = (function () {
     document.body.appendChild(overlay);
 
     const el = id => overlay.querySelector('#' + id);
-    const checkboxes = [...overlay.querySelectorAll('.lanc-turma input')];
+    const checkboxes = [...overlay.querySelectorAll('.lanc-turmas input')];
+
+    // Bimestre padrão do arquivo de notas = o que contém a semana escolhida
+    // (bimestre_dates de qualquer turma). Depois que o professor mexe no
+    // select, a escolha dele vale e não é mais trocada.
+    let datasBimestres = [];
+    let bimestreTocado = false;
+    function sugerirBimestre() {
+      if (bimestreTocado) return;
+      const ini = ymd(segunda);
+      const achado = datasBimestres.find(b => b.inicio && b.fim && b.inicio <= ini && ini <= b.fim);
+      if (achado) el('lancBimestre').value = String(achado.bimestre);
+    }
 
     function turmasMarcadas() {
       const ids = new Set(checkboxes.filter(c => c.checked).map(c => c.value));
@@ -461,6 +643,7 @@ window.Lancamento = (function () {
       const fim = ymd(somarDias(segunda, 6));
       el('lancSemanaData').value = ini;
       el('lancIntervalo').textContent = `${dataBr(ini)} a ${dataBr(fim)}`;
+      sugerirBimestre();
       limparResultado();
     }
 
@@ -479,30 +662,96 @@ window.Lancamento = (function () {
       mostrarSemana();
     });
     checkboxes.forEach(c => c.addEventListener('change', limparResultado));
+    el('lancNotas').addEventListener('change', e => {
+      el('lancNotasOpcoes').hidden = !e.target.checked;
+      limparResultado();
+    });
+    el('lancBimestre').addEventListener('change', () => { bimestreTocado = true; limparResultado(); });
 
+    // Frequência e notas são geradas e conferidas separadamente: erro num
+    // arquivo bloqueia só o download dele.
     el('lancGerar').addEventListener('click', async () => {
       const marcadas = turmasMarcadas();
       if (!base || base.erros.length > 0 || marcadas.length === 0) return;
+      const comNotas = el('lancNotas').checked;
+      const bimestre = parseInt(el('lancBimestre').value, 10);
       el('lancGerar').disabled = true;
       el('lancResultado').innerHTML = '<p class="status-msg">Gerando e conferindo…</p>';
-      try {
-        resultado = await gerar({ base, turmas: marcadas, segunda, hoje: ymd(new Date()), sb });
-      } catch (e) {
-        resultado = null;
-        el('lancResultado').innerHTML = `<div class="lanc-erro"><b>Não foi possível gerar.</b>${listaHtml([e.message])}</div>`;
-        atualizarBotao();
-        return;
-      }
-      renderResultado();
+      const tentar = async fn => {
+        try { return { r: await fn() }; } catch (e) { return { falha: e.message }; }
+      };
+      const [freq, notas] = await Promise.all([
+        tentar(() => gerar({ base, turmas: marcadas, segunda, hoje: ymd(new Date()), sb })),
+        comNotas ? tentar(() => gerarNotas({ base, turmas: marcadas, bimestre, sb })) : Promise.resolve(null),
+      ]);
+      if (!overlay.isConnected) return;
+      resultado = { freq, notas };
+      el('lancResultado').innerHTML = `
+        <div class="lanc-resumo">
+          ${comNotas ? '<h4 class="lanc-subtitulo">Conteúdo e frequência</h4>' : ''}
+          ${htmlFrequencia(freq)}
+        </div>
+        ${notas ? `<div class="lanc-resumo"><h4 class="lanc-subtitulo">Notas finais — ${bimestre}º bimestre</h4>${htmlNotas(notas)}</div>` : ''}
+      `;
+      if (freq.r) el('lancBaixar')?.addEventListener('click', () => baixar(freq.r.csv, freq.r.nomeArquivo));
+      if (notas && notas.r) el('lancBaixarNotas')?.addEventListener('click', () => baixar(notas.r.csv, notas.r.nomeArquivo));
       atualizarBotao();
     });
 
-    function renderResultado() {
-      const r = resultado;
-      if (r.erros.length > 0) {
-        el('lancResultado').innerHTML = `<div class="lanc-erro"><b>Arquivo bloqueado: o download não foi liberado.</b>${listaHtml(r.erros)}</div>`;
-        return;
+    function baixar(csv, nome) {
+      // UTF-8 sem BOM: o Blob grava a string como está, sem acrescentar nada.
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function htmlBloqueio(res) {
+      if (res.falha) return `<div class="lanc-erro"><b>Não foi possível gerar.</b>${listaHtml([res.falha])}</div>`;
+      return `<div class="lanc-erro"><b>Arquivo bloqueado: o download não foi liberado.</b>${listaHtml(res.r.erros)}</div>`;
+    }
+
+    function htmlNotas(res) {
+      if (res.falha || res.r.erros.length > 0) return htmlBloqueio(res);
+      const r = res.r;
+      const avisos = [];
+      if (r.avisos.ucSemNota.length) avisos.push(`<p><b>⚠️ UC sem nota de nenhum aluno nesse bimestre</b> (fica fora do arquivo):</p>${listaHtml(r.avisos.ucSemNota)}`);
+      if (r.avisos.ucSemMateria.length) avisos.push(`<p><b>⚠️ UC da base sem matéria ligada no Axis</b> (campo "uc" no config.js; fica fora do arquivo):</p>${listaHtml(r.avisos.ucSemMateria)}`);
+
+      // Resumo por UC/turma: nº de alunos, menor e maior nota.
+      const grupos = new Map();
+      for (const l of r.linhas) {
+        const k = `${l.turma}|${l.uc}`;
+        if (!grupos.has(k)) grupos.set(k, { turma: l.turma, uc: l.uc, notas: [] });
+        grupos.get(k).notas.push(Number(l.nota.replace(',', '.')));
       }
+      const fmt = n => n.toFixed(1).replace('.', ',');
+      const tabela = r.linhas.length === 0 ? '' : `
+        <table class="audit-table">
+          <thead><tr><th>Turma</th><th>UC</th><th>Alunos</th><th>Menor</th><th>Maior</th></tr></thead>
+          <tbody>${[...grupos.values()].map(g => `
+            <tr><td>${esc(g.turma)}</td><td>${esc(g.uc)}</td><td>${g.notas.length}</td><td>${fmt(Math.min(...g.notas))}</td><td>${fmt(Math.max(...g.notas))}</td></tr>
+          `).join('')}</tbody>
+        </table>`;
+
+      return `
+        <p><b>${r.linhas.length}</b> ${r.linhas.length === 1 ? 'nota gerada' : 'notas geradas'} · chaves conferidas ✔</p>
+        ${tabela}
+        ${avisos.join('')}
+        <div class="lanc-acoes">
+          <span class="status-msg">${esc(r.nomeArquivo)}</span>
+          <button type="button" class="btn" id="lancBaixarNotas" ${r.linhas.length === 0 ? 'disabled' : ''}>Baixar notas</button>
+        </div>
+      `;
+    }
+
+    function htmlFrequencia(res) {
+      if (res.falha || res.r.erros.length > 0) return htmlBloqueio(res);
+      const r = res.r;
       const avisos = [];
       if (r.avisos.pendentes.length) avisos.push(`<p><b>⚠️ Chamada pendente</b> (sai com chamada = "pendente"):</p>${listaHtml(r.avisos.pendentes)}`);
       if (r.avisos.semConteudo.length) avisos.push(`<p><b>⚠️ Chamada registrada, mas sem conteúdo na base</b> (não gera linha):</p>${listaHtml(r.avisos.semConteudo)}`);
@@ -516,28 +765,15 @@ window.Lancamento = (function () {
           `).join('')}</tbody>
         </table>`;
 
-      el('lancResultado').innerHTML = `
-        <div class="lanc-resumo">
-          <p><b>${r.linhas.length}</b> ${r.linhas.length === 1 ? 'linha gerada' : 'linhas geradas'} · chaves conferidas ✔</p>
-          ${tabela}
-          ${avisos.join('')}
-          <div class="lanc-acoes">
-            <span class="status-msg">${esc(r.nomeArquivo)}</span>
-            <button type="button" class="btn" id="lancBaixar" ${r.linhas.length === 0 ? 'disabled' : ''}>Baixar</button>
-          </div>
+      return `
+        <p><b>${r.linhas.length}</b> ${r.linhas.length === 1 ? 'linha gerada' : 'linhas geradas'} · chaves conferidas ✔</p>
+        ${tabela}
+        ${avisos.join('')}
+        <div class="lanc-acoes">
+          <span class="status-msg">${esc(r.nomeArquivo)}</span>
+          <button type="button" class="btn" id="lancBaixar" ${r.linhas.length === 0 ? 'disabled' : ''}>Baixar</button>
         </div>
       `;
-      el('lancBaixar').addEventListener('click', () => {
-        // UTF-8 sem BOM: o Blob grava a string como está, sem acrescentar nada.
-        const blob = new Blob([r.csv], { type: 'text/csv;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = r.nomeArquivo;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      });
     }
 
     mostrarSemana();
@@ -546,6 +782,11 @@ window.Lancamento = (function () {
       el('lancBase').innerHTML = '<span class="lanc-erro-texto">Configure o Supabase (shared/supabase-config.js) para usar esta tela.</span>';
       return;
     }
+    sb.from('bimestre_dates').select('bimestre, inicio, fim').in('turma', turmas.map(t => t.id)).then(({ data }) => {
+      if (!overlay.isConnected) return;
+      datasBimestres = data || [];
+      sugerirBimestre();
+    });
     carregarBase(urlBase).then(b => {
       if (!overlay.isConnected) return;
       base = b;
@@ -562,5 +803,6 @@ window.Lancamento = (function () {
     abrir,
     // Expostos pra teste/depuração no console.
     lerCsv, validarBase, calcularChave, gerar, conferirArquivo, segundaDaSemana, ymd,
+    calcularChaveNota, formatarNota, gerarNotas, conferirArquivoNotas,
   };
 })();
