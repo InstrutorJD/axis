@@ -9,6 +9,8 @@
      da barra do portal — shared/github-links.js, tabela
      student_github_links). Clicou no card, o jogo carrega aqui mesmo, num
      <iframe> isolado (sandbox, sem poder navegar a página de cima).
+     O professor também cadastra jogos do GitHub Pages aqui (botão
+     🎮 Jogos do professor, tabela arcade_jogos_professor).
      Página própria, separada dos jogos do portal: aberta pelo botão 🕹️ da
      barra de abas do portal de Jogos Digitais (shared/platform-core.js,
      numa aba nova). Só da turma de Jogos Digitais: aluno de outra turma vê
@@ -135,9 +137,9 @@
   .teste-form{ display:flex; flex-direction:column; gap:10px; padding:12px; border:1px solid var(--borda); border-radius:12px; background:var(--card-2); }
   .teste-form p{ margin:0; font-size:12.5px; color:var(--texto-2); line-height:1.45; }
   .teste-form label{ display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:600; color:var(--texto-2); }
-  .teste-form input[type=text], .teste-form textarea{ width:100%; padding:8px 10px; border-radius:9px; border:1px solid var(--borda); background:var(--card);
+  .teste-form input[type=text], .teste-form input[type=url], .teste-form textarea{ width:100%; padding:8px 10px; border-radius:9px; border:1px solid var(--borda); background:var(--card);
     color:var(--texto); font:400 13.5px/1.4 Inter, system-ui, sans-serif; outline:none; resize:vertical; }
-  .teste-form input[type=text]:focus, .teste-form textarea:focus{ border-color:var(--destaque); box-shadow:0 0 0 3px #ffcc3326; }
+  .teste-form input[type=text]:focus, .teste-form input[type=url]:focus, .teste-form textarea:focus{ border-color:var(--destaque); box-shadow:0 0 0 3px #ffcc3326; }
   .teste-form fieldset{ border:0; margin:0; padding:0; display:flex; gap:8px; flex-wrap:wrap; }
   .teste-form legend{ padding:0; margin-bottom:4px; font-size:12.5px; font-weight:600; color:var(--texto-2); }
   .teste-form fieldset label{ flex-direction:row; align-items:center; gap:6px; padding:6px 11px; border-radius:99px; border:1px solid var(--borda); cursor:pointer; color:var(--texto); }
@@ -180,6 +182,9 @@
   .rel-topo{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--borda); }
   .rel-topo h2{ margin:0 auto 0 0; font-size:16px; }
   .rel-topo select{ padding:8px 10px; border-radius:10px; border:1px solid var(--borda); background:var(--card-2); color:var(--texto); font:500 13.5px Inter, sans-serif; max-width:100%; }
+  .jp-item{ display:flex; align-items:center; gap:10px; }
+  .jp-item div{ min-width:0; margin-right:auto; display:flex; flex-direction:column; gap:2px; }
+  .jp-item a{ color:var(--texto-2); font-size:12px; overflow-wrap:anywhere; }
   .rel-corpo{ overflow:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
   .rel-tabela{ width:100%; border-collapse:collapse; font-size:13.5px; }
   .rel-tabela th{ text-align:left; font-size:11.5px; color:var(--texto-2); text-transform:uppercase; letter-spacing:.04em; padding:6px 8px; border-bottom:1px solid var(--borda); }
@@ -223,6 +228,7 @@
   <label class="busca">
     <input type="search" id="busca" placeholder="Buscar jogo ou aluno" aria-label="Buscar jogo ou aluno" autocomplete="off">
   </label>
+  <button type="button" class="btn-topo" id="btnJogosProf" hidden>🎮 Jogos do professor</button>
   <button type="button" class="btn-topo" id="btnTestesAlunos" hidden>🧪 Testes por aluno</button>
   <label class="ordem" id="ordemWrap" hidden>
     <select id="ordem" aria-label="Ordem dos jogos">
@@ -245,6 +251,36 @@
       <button type="button" class="pbtn" id="btnFecharRel" title="Fechar">✕</button>
     </div>
     <div class="rel-corpo" id="relCorpo"></div>
+  </div>
+</section>
+
+<!-- Só o professor: cadastra jogos do GitHub Pages direto no Arcade
+     (tabela arcade_jogos_professor). -->
+<section class="relatorio" id="dlgJogosProf" role="dialog" aria-modal="true" aria-labelledby="jpTitulo" hidden>
+  <div class="rel-caixa">
+    <div class="rel-topo">
+      <h2 id="jpTitulo">🎮 Jogos do professor</h2>
+      <button type="button" class="pbtn" id="btnFecharJp" title="Fechar">✕</button>
+    </div>
+    <div class="rel-corpo">
+      <form class="teste-form" id="jpForm" novalidate>
+        <p>Cole o link do jogo publicado no <b>GitHub Pages</b>. Ele aparece no Arcade para a turma, como os jogos dos alunos.</p>
+        <label>Link do jogo (GitHub Pages)
+          <input type="url" id="jpUrl" maxlength="300" placeholder="https://seu-usuario.github.io/meu-jogo/" required>
+        </label>
+        <label>Link do repositório (opcional — mostra o botão Código)
+          <input type="url" id="jpRepo" maxlength="300" placeholder="https://github.com/seu-usuario/meu-jogo">
+        </label>
+        <label>Nome do jogo (opcional — sem ele, usa o título da página)
+          <input type="text" id="jpNome" maxlength="80" placeholder="Ex.: Vila Pixel">
+        </label>
+        <div class="acoes">
+          <button type="submit" id="jpSalvar">Adicionar ao Arcade</button>
+          <span class="msg" id="jpMsg" aria-live="polite"></span>
+        </div>
+      </form>
+      <div class="teste-lista" id="jpLista"></div>
+    </div>
   </div>
 </section>
 
@@ -354,6 +390,36 @@
   }
 
   let jogos = [];
+  let jogosAlunos = [];
+  // ---------- Jogos do professor (tabela arcade_jogos_professor) ----------
+  // O professor cadastra jogos do GitHub Pages direto no Arcade (botão
+  // 🎮 Jogos do professor). Nas curtidas e nos casos de teste, cada um é
+  // identificado por 'jogo:<id>' no lugar do email do aluno dono. Sem a
+  // tabela no banco (SQL ainda não rodado), o botão não aparece.
+  let jogosProfOk = false;
+  let jogosProf = [];
+  function jogoDoProfessor(g) {
+    const chave = 'jogo:' + g.id;
+    return {
+      email: chave, prof: true, id: g.id,
+      url: g.pages_url,
+      repo: REPO_RE.test(g.repo_url || '') ? g.repo_url : '',
+      autor: 'Professor',
+      titulo: (g.titulo || '').trim() || nomeDoLink(g.pages_url),
+      tituloFixo: !!(g.titulo || '').trim(),
+      capa: '',
+      h: hash(chave) % 360,
+      emoji: EMOJIS[hash(g.pages_url) % EMOJIS.length],
+    };
+  }
+  async function carregarJogosProf() {
+    const { data, error } = await sb.from('arcade_jogos_professor').select('id, pages_url, repo_url, titulo, created_at').order('created_at');
+    if (error) throw error;
+    jogosProf = (data || []).filter(g => PAGES_RE.test(g.pages_url));
+    jogosProfOk = true;
+  }
+  // Jogos do professor primeiro, depois os dos alunos (A–Z por aluno).
+  const montarJogos = () => { jogos = [...jogosProf.map(jogoDoProfessor), ...jogosAlunos]; };
   try {
     const { data: links, error } = await sb.from('student_github_links').select('email, pages_url, repo_url').not('pages_url', 'is', null);
     if (error) throw error;
@@ -366,7 +432,7 @@
       perfis = r.data || [];
     }
     const porEmail = new Map(perfis.filter(p => !p.archived_at && p.role === 'aluno').map(p => [p.email, p]));
-    jogos = validos.filter(l => porEmail.has(l.email)).map(l => ({
+    jogosAlunos = validos.filter(l => porEmail.has(l.email)).map(l => ({
       email: l.email,
       url: l.pages_url,
       repo: REPO_RE.test(l.repo_url || '') ? l.repo_url : '',
@@ -380,6 +446,8 @@
     $('grade').innerHTML = `<div class="vazio"><span class="grande">⚠️</span>Não foi possível carregar os jogos agora. Tente de novo em instantes.</div>`;
     return;
   }
+  await carregarJogosProf().catch(() => { /* sem a tabela: só os jogos dos alunos */ });
+  montarJogos();
 
   // ---------- Curtidas (tabela arcade_likes, sql/supabase-setup-completo.sql) ----------
   // Uma curtida por pessoa por jogo; o jogo é identificado pelo email do
@@ -399,9 +467,12 @@
     $('ordemWrap').hidden = false;
   } catch (e) { /* sem curtidas */ }
 
+  // O jogo é "meu" (não dá pra curtir): o aluno dono ou, nos jogos do
+  // professor, o professor.
+  const ehMeu = j => j.email === user.email || (j.prof && professor);
   function botaoCurtir(j, id) {
     const n = totalCurtidas.get(j.email) || 0;
-    const meu = j.email === user.email;
+    const meu = ehMeu(j);
     const curtiu = minhas.has(j.email);
     const rotulo = meu ? `Seu jogo tem ${n} curtida(s)` : `${curtiu ? 'Descurtir' : 'Curtir'} ${j.titulo} (${n} curtida(s))`;
     return `<button type="button" class="curtir"${id ? ` id="${id}"` : ''} data-email="${esc(j.email)}" aria-pressed="${curtiu}"
@@ -425,7 +496,8 @@
 
   let salvando = false;
   async function alternarCurtida(email) {
-    if (!curtidasOk || salvando || email === user.email) return;
+    const j = jogos.find(x => x.email === email);
+    if (!curtidasOk || salvando || !j || ehMeu(j)) return;
     salvando = true;
     const curtiu = minhas.has(email);
     // Otimista: muda na tela na hora e desfaz se o banco recusar.
@@ -745,12 +817,14 @@
     try { sessionStorage.setItem(chave, JSON.stringify(meta)); } catch (e) { /* cheio */ }
     return meta;
   }
-  Promise.all(jogos.map(async j => {
+  // Jogo do professor com nome escolhido no cadastro mantém esse nome.
+  const buscarDetalhes = lista => Promise.all(lista.map(async j => {
     const m = await detalhes(j).catch(() => null);
     if (!m) return;
-    if (m.titulo) j.titulo = m.titulo;
+    if (m.titulo && !j.tituloFixo) j.titulo = m.titulo;
     if (m.capas && m.capas.length) j.capas = m.capas;
   })).then(desenhar);
+  buscarDetalhes(jogos);
 
   // Imagem do card: a que não carregar dá lugar à próxima candidata. Imagem
   // pequena (sprite de pixel art) fica inteira e nítida, sem esticar.
@@ -769,6 +843,74 @@
     img.classList.toggle('miniatura', img.naturalWidth < 260 && img.naturalHeight < 260);
     img.classList.add('pronta');
   }, true);
+
+  // ---------- Janela "🎮 Jogos do professor" (só professor) ----------
+  function desenharJogosProf() {
+    $('jpLista').innerHTML = jogosProf.length ? jogosProf.map(g => {
+      const j = jogos.find(x => x.id === g.id) || jogoDoProfessor(g);
+      return `
+        <article class="caso jp-item">
+          <div><b>${esc(j.titulo)}</b><a href='${esc(g.pages_url)}' target="_blank" rel="noopener noreferrer">${esc(g.pages_url)}</a></div>
+          <button type="button" class="apagar" data-id="${esc(g.id)}">Remover</button>
+        </article>`;
+    }).join('') : '<div class="vazio-testes">Nenhum jogo do professor no Arcade ainda.</div>';
+  }
+  function abrirJogosProf() {
+    $('jpMsg').textContent = '';
+    desenharJogosProf();
+    $('dlgJogosProf').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('jpUrl').focus();
+  }
+  function fecharJogosProf() {
+    $('dlgJogosProf').hidden = true;
+    document.body.style.overflow = '';
+    $('btnJogosProf').focus();
+  }
+  // Troca a lista do Arcade mantendo título e capa já buscados dos jogos que continuam.
+  function atualizarJogosProf() {
+    const antigos = new Map(jogos.filter(j => j.prof).map(j => [j.id, j]));
+    jogos = [...jogosProf.map(g => antigos.get(g.id) || jogoDoProfessor(g)), ...jogosAlunos];
+    for (const j of jogos) if (j.prof) nomes.set(j.email, j.autor);
+    desenhar();
+    desenharJogosProf();
+  }
+  $('btnJogosProf').hidden = !(professor && jogosProfOk);
+  $('btnJogosProf').addEventListener('click', abrirJogosProf);
+  $('btnFecharJp').addEventListener('click', fecharJogosProf);
+  $('dlgJogosProf').addEventListener('click', e => { if (e.target === $('dlgJogosProf')) fecharJogosProf(); });
+  $('jpForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = $('jpUrl').value.trim();
+    const repo = $('jpRepo').value.trim();
+    const titulo = $('jpNome').value.trim();
+    const msg = (t, erro) => { $('jpMsg').textContent = t; $('jpMsg').classList.toggle('erro', !!erro); };
+    // Mesmas regras dos CHECKs de sql/supabase-setup-completo.sql.
+    if (!PAGES_RE.test(url)) return msg('O link do jogo precisa ser do GitHub Pages: https://usuario.github.io/...', true);
+    if (repo && !REPO_RE.test(repo)) return msg('O repositório precisa ser https://github.com/usuario/repositorio', true);
+    if (jogosProf.some(g => g.pages_url === url)) return msg('Esse jogo já está no Arcade.', true);
+    $('jpSalvar').disabled = true;
+    const { data, error } = await sb.from('arcade_jogos_professor')
+      .insert({ pages_url: url, repo_url: repo || null, titulo: titulo || null })
+      .select('id, pages_url, repo_url, titulo, created_at').single();
+    $('jpSalvar').disabled = false;
+    if (error) return msg('Não foi possível salvar agora. Tente de novo.', true);
+    jogosProf.push(data);
+    $('jpForm').reset();
+    msg('Jogo adicionado ao Arcade! ✔');
+    atualizarJogosProf();
+    buscarDetalhes(jogos.filter(j => j.id === data.id)).then(desenharJogosProf);
+  });
+  $('jpLista').addEventListener('click', async e => {
+    const b = e.target.closest('.apagar');
+    if (!b) return;
+    if (b.dataset.confirmar !== '1') { b.dataset.confirmar = '1'; b.textContent = 'Confirmar?'; return; }
+    b.disabled = true;
+    const { error } = await sb.from('arcade_jogos_professor').delete().eq('id', b.dataset.id);
+    if (error) { b.textContent = 'Erro ao remover'; return; }
+    jogosProf = jogosProf.filter(g => g.id !== b.dataset.id);
+    atualizarJogosProf();
+  });
 
   // ---------- Jogador ----------
   let atual = null;
@@ -828,6 +970,7 @@
   // Com o foco no painel de casos de teste, Esc fecha só o painel.
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('relTestes').hidden) { fecharRelatorio(); return; }
+    if (e.key === 'Escape' && !$('dlgJogosProf').hidden) { fecharJogosProf(); return; }
     if (e.key !== 'Escape' || !atual || document.fullscreenElement) return;
     if ($('testes').contains(document.activeElement)) { abrirTestes(false); $('btnTestes').focus(); return; }
     fechar();

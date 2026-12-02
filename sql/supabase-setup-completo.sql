@@ -2584,9 +2584,43 @@ create policy "student_github_links_select_same_turma"
     where p.email = student_github_links.email and p.turma = 'jogos'
   ));
 
+-- Jogos do professor no Arcade da Turma (arcade.html).
+-- Além dos jogos dos alunos (student_github_links), o professor cadastra
+-- jogos publicados no GitHub Pages direto no Arcade (botão "🎮 Jogos do
+-- professor"). Na tela e nas curtidas/casos de teste, cada um desses jogos
+-- é identificado por 'jogo:<id>' no lugar do email do aluno dono.
+-- Quem vê: professor e turma de Jogos Digitais. Só o professor cadastra,
+-- edita e remove. CHECKs repetem a validação da tela.
+create table if not exists public.arcade_jogos_professor (
+  id uuid primary key default gen_random_uuid(),
+  pages_url text not null,
+  repo_url text,
+  titulo text,
+  created_at timestamptz not null default now(),
+  constraint arcade_jogos_professor_pages check (pages_url ~* '^https://[a-z0-9](-?[a-z0-9]){0,38}\.github\.io(/[^[:space:]]*)?$'),
+  constraint arcade_jogos_professor_repo check (repo_url is null or repo_url ~* '^https://github\.com/[a-z0-9](-?[a-z0-9]){0,38}/[a-z0-9._-]{1,100}/?$'),
+  constraint arcade_jogos_professor_titulo check (titulo is null or char_length(btrim(titulo)) between 1 and 80)
+);
+
+alter table public.arcade_jogos_professor enable row level security;
+
+drop policy if exists "arcade_jogos_professor_select" on public.arcade_jogos_professor;
+create policy "arcade_jogos_professor_select"
+  on public.arcade_jogos_professor for select to authenticated
+  using (public.is_professor() or public.current_turma() = 'jogos');
+
+drop policy if exists "arcade_jogos_professor_write" on public.arcade_jogos_professor;
+create policy "arcade_jogos_professor_write"
+  on public.arcade_jogos_professor for all to authenticated
+  using (public.is_professor())
+  with check (public.is_professor());
+
+grant select, insert, update, delete on public.arcade_jogos_professor to authenticated;
+
 -- Curtidas do Arcade da Turma (arcade.html).
 -- Uma linha por curtida: quem curtiu (liker_email) o jogo de qual aluno
--- (game_email, o dono do link do GitHub Pages em student_github_links).
+-- (game_email, o dono do link do GitHub Pages em student_github_links, ou
+-- 'jogo:<id>' para um jogo do professor em arcade_jogos_professor).
 -- Uma curtida por pessoa por jogo (chave primária) e ninguém curte o
 -- próprio jogo (CHECK). Só a turma de Jogos Digitais (e o professor) vê e
 -- curte; cada um só cria/apaga a PRÓPRIA curtida.
@@ -2611,7 +2645,8 @@ create policy "arcade_likes_insert_self"
   with check (
     liker_email = public.current_email()
     and (public.is_professor() or public.current_turma() = 'jogos')
-    and exists (select 1 from public.profiles p where p.email = arcade_likes.game_email and p.turma = 'jogos')
+    and (exists (select 1 from public.profiles p where p.email = arcade_likes.game_email and p.turma = 'jogos')
+         or exists (select 1 from public.arcade_jogos_professor g where 'jogo:' || g.id::text = arcade_likes.game_email))
   );
 
 drop policy if exists "arcade_likes_delete_self" on public.arcade_likes;
@@ -2673,7 +2708,8 @@ create policy "arcade_test_cases_insert_self"
   with check (
     autor_email = public.current_email()
     and (public.is_professor() or public.current_turma() = 'jogos')
-    and exists (select 1 from public.profiles p where p.email = arcade_test_cases.game_email and p.turma = 'jogos')
+    and (exists (select 1 from public.profiles p where p.email = arcade_test_cases.game_email and p.turma = 'jogos')
+         or exists (select 1 from public.arcade_jogos_professor g where 'jogo:' || g.id::text = arcade_test_cases.game_email))
   );
 
 drop policy if exists "arcade_test_cases_delete_self" on public.arcade_test_cases;
