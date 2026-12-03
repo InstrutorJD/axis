@@ -520,6 +520,43 @@
               </div>
             </div>
 
+            ${cfg.id === 'jogos' ? `
+            <!-- Jogo da turma no Arcade (só professor, só Jogos Digitais):
+                 mesma tabela do botão 🎮 Jogos do professor do arcade.html
+                 (arcade_jogos_professor), ver renderGestaoArcade. -->
+            <div class="card collapsible-card so-professor">
+              <div class="collapsible-head" onclick="PortalCore.toggleGestaoSection(this)">
+                <h2>Arcade da Turma</h2>
+                <span class="collapsible-arrow">▶</span>
+              </div>
+              <div class="collapsible-body">
+                <p style="color:var(--ink-dim); font-size:12px; margin:0 0 12px;">Cole o link do jogo que a turma desenvolveu, publicado no <b>GitHub Pages</b>. Ele aparece no 🕹️ Arcade para todos, como os jogos dos alunos.</p>
+                <div class="field-row">
+                  <div style="flex:2 1 260px;">
+                    <label class="field-label" for="arcadeJogoUrl">Link do jogo (GitHub Pages)</label>
+                    <input type="text" inputmode="url" id="arcadeJogoUrl" maxlength="300" placeholder="https://usuario.github.io/jogo-da-turma/" style="width:100%;">
+                  </div>
+                  <div style="flex:2 1 260px;">
+                    <label class="field-label" for="arcadeJogoRepo">Repositório (opcional)</label>
+                    <input type="text" inputmode="url" id="arcadeJogoRepo" maxlength="300" placeholder="https://github.com/usuario/jogo-da-turma" style="width:100%;">
+                  </div>
+                  <div style="flex:1 1 180px;">
+                    <label class="field-label" for="arcadeJogoNome">Nome (opcional)</label>
+                    <input type="text" id="arcadeJogoNome" maxlength="80" placeholder="Ex.: Jogo da Turma" style="width:100%;">
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px; margin:0 0 6px;">
+                  <button class="btn" id="btnSalvarArcadeJogo">Adicionar ao Arcade</button>
+                  <span class="status-msg" id="arcadeJogoStatus"></span>
+                </div>
+                <table class="audit-table">
+                  <thead><tr><th>Jogo</th><th>Link</th><th></th></tr></thead>
+                  <tbody id="tblGestaoArcadeBody"></tbody>
+                </table>
+              </div>
+            </div>
+            ` : ''}
+
             <div class="card collapsible-card">
               <div class="collapsible-head" onclick="PortalCore.toggleGestaoSection(this)">
                 <h2>Chamada e Notas</h2>
@@ -4484,8 +4521,69 @@
     showProfessorToken(row ? row.token : null, row ? row.expires_at : null);
   }
 
+  // ---------- Gestão → Arcade da Turma (só Jogos Digitais, só professor) ----------
+  // Cadastra o jogo que a turma desenvolveu (GitHub Pages) na tabela
+  // arcade_jogos_professor — a mesma do botão 🎮 Jogos do professor do
+  // arcade.html, que mostra esses jogos primeiro na grade. Regex iguais às
+  // do arcade.html e aos CHECKs de sql/arcade-jogos-professor.sql.
+  const ARCADE_PAGES_RE = /^https:\/\/[a-z0-9](?:-?[a-z0-9]){0,38}\.github\.io(\/\S*)?$/i;
+  const ARCADE_REPO_RE = /^https:\/\/github\.com\/[a-z0-9](?:-?[a-z0-9]){0,38}\/[a-z0-9._-]{1,100}\/?$/i;
+  let gestaoArcadeCache = [];
+
+  async function renderGestaoArcade() {
+    const tbody = document.getElementById('tblGestaoArcadeBody');
+    if (!tbody || !sbClient) return;
+    const { data, error } = await sbClient.from('arcade_jogos_professor')
+      .select('id, pages_url, repo_url, titulo, created_at').order('created_at');
+    if (error) {
+      tbody.innerHTML = '<tr><td colspan="3" class="empty-state">Não foi possível carregar (rode sql/arcade-jogos-professor.sql no Supabase).</td></tr>';
+      return;
+    }
+    gestaoArcadeCache = data || [];
+    const esc = escExamGuard;
+    tbody.innerHTML = gestaoArcadeCache.map(g => `
+      <tr>
+        <td>${esc(g.titulo || '(título da página)')}</td>
+        <td style="overflow-wrap:anywhere;"><a href="${esc(g.pages_url)}" target="_blank" rel="noopener noreferrer">${esc(g.pages_url)}</a></td>
+        <td><button class="btn btn-danger" data-arcade-remover="${esc(g.id)}">Remover</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" class="empty-state">Nenhum jogo da turma no Arcade ainda.</td></tr>';
+    tbody.querySelectorAll('[data-arcade-remover]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        // Primeiro clique pede confirmação; o segundo remove.
+        if (btn.dataset.confirmar !== '1') { btn.dataset.confirmar = '1'; btn.textContent = 'Confirmar?'; return; }
+        btn.disabled = true;
+        const { error: errDel } = await sbClient.from('arcade_jogos_professor').delete().eq('id', btn.getAttribute('data-arcade-remover'));
+        if (errDel) { btn.textContent = 'Erro ao remover'; return; }
+        renderGestaoArcade();
+      });
+    });
+  }
+
+  async function salvarArcadeJogo() {
+    const statusEl = document.getElementById('arcadeJogoStatus');
+    const btn = document.getElementById('btnSalvarArcadeJogo');
+    const url = document.getElementById('arcadeJogoUrl').value.trim();
+    const repo = document.getElementById('arcadeJogoRepo').value.trim();
+    const titulo = document.getElementById('arcadeJogoNome').value.trim();
+    const msg = t => { statusEl.textContent = t; };
+    if (!ARCADE_PAGES_RE.test(url)) return msg('O link precisa ser do GitHub Pages: https://usuario.github.io/...');
+    if (repo && !ARCADE_REPO_RE.test(repo)) return msg('O repositório precisa ser https://github.com/usuario/repositorio');
+    if (gestaoArcadeCache.some(g => g.pages_url === url)) return msg('Esse jogo já está no Arcade.');
+    if (!sbClient) return;
+    btn.disabled = true;
+    const { error } = await sbClient.from('arcade_jogos_professor')
+      .insert({ pages_url: url, repo_url: repo || null, titulo: titulo || null });
+    btn.disabled = false;
+    if (error) return msg('Não foi possível salvar agora. Tente de novo.');
+    ['arcadeJogoUrl', 'arcadeJogoRepo', 'arcadeJogoNome'].forEach(id => { document.getElementById(id).value = ''; });
+    msg('Jogo adicionado ao Arcade! ✔');
+    renderGestaoArcade();
+  }
+
   function renderGestaoTab() {
     renderGestaoAlunos();
+    renderGestaoArcade();
     renderGestaoToggles();
     renderGestaoBimestres();
     renderGestaoTrilhaBimestre();
@@ -4524,6 +4622,7 @@
   }
 
   function setupGestaoButtons() {
+    document.getElementById('btnSalvarArcadeJogo')?.addEventListener('click', salvarArcadeJogo);
     document.getElementById('toggleClipboard').addEventListener('click', async () => {
       await toggleClipboardBlock();
       renderGestaoToggles({ buscar: false });
