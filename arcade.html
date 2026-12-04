@@ -769,8 +769,10 @@
   // Título e imagem do jogo, lidos da própria página (o GitHub Pages libera
   // CORS). Ordem das imagens candidatas:
   //   1) og:image — a capa que o aluno declarar no <head>;
-  //   2) as <img> da página;
-  //   3) imagens que o código do jogo carrega (ex.: this.load.image('fundo',
+  //   2) capa.png na pasta da página, mesmo sem estar citada em lugar nenhum
+  //      (se não existir, dá erro e o card passa pra próxima);
+  //   3) as <img> da página;
+  //   4) imagens que o código do jogo carrega (ex.: this.load.image('fundo',
   //      'assets/fundo.png') no Phaser), lidas dos .js do próprio site —
   //      fundo/capa/título primeiro, botão/ícone/tiro por último.
   // O card tenta uma por uma (a que não carregar passa pra próxima); sem
@@ -787,7 +789,7 @@
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
   async function detalhes(j) {
-    const chave = 'arcade.meta2.' + j.url;
+    const chave = 'arcade.meta3.' + j.url;
     try { const c = JSON.parse(sessionStorage.getItem(chave) || 'null'); if (c) return c; } catch (e) { /* sem storage */ }
     const pagina = await buscarTexto(j.url, 6000);
     if (!pagina) return null;
@@ -798,6 +800,7 @@
 
     const absoluta = s => { try { const u = new URL(s, base); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } };
     const og = absoluta(doc.querySelector('meta[property="og:image"]')?.content || '');
+    const capaPadrao = absoluta('capa.png');
     const daPagina = [...doc.querySelectorAll('img[src]')].map(i => absoluta(i.getAttribute('src')));
     // Caminhos de imagem citados no JS do próprio site (até 3 arquivos).
     const scripts = [...doc.querySelectorAll('script')];
@@ -812,7 +815,7 @@
     const nota = u => (BOA_CAPA.test(u) ? 0 : 1) + (RUIM_CAPA.test(u) ? 2 : 0);
     doCodigo.sort((a, b) => nota(a) - nota(b));
 
-    const capas = [...new Set([og, ...daPagina, ...doCodigo].filter(Boolean))].slice(0, 6);
+    const capas = [...new Set([og, capaPadrao, ...daPagina, ...doCodigo].filter(Boolean))].slice(0, 6);
     const meta = { titulo, capas };
     try { sessionStorage.setItem(chave, JSON.stringify(meta)); } catch (e) { /* cheio */ }
     return meta;
