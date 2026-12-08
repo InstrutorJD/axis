@@ -1,0 +1,56 @@
+﻿data_inicio;data_fim;dia_semana;evento;categoria;dia_letivo
+01/01/2027;01/01/2027;Sexta;Ano novo;Feriado;Não
+02/01/2027;15/01/2027;Sábado a Sexta;Recesso escolar;Recesso;Não
+18/01/2027;18/01/2027;Segunda;Início do Ano Letivo e Trabalho Coletivo;Trabalho Coletivo;Sim
+19/01/2027;19/01/2027;Terça;Início das Aulas e Acolhimento dos Estudantes;Marco do ano letivo;Sim
+02/02/2027;02/02/2027;Terça;Avaliação Diagnóstica;Avaliação/Bimestre;Sim
+05/02/2027;05/02/2027;Sexta;Trabalho Coletivo;Trabalho Coletivo;Sim
+08/02/2027;08/02/2027;Segunda;Recesso escolar;Recesso;Não
+09/02/2027;09/02/2027;Terça;Carnaval;Feriado;Não
+10/02/2027;10/02/2027;Quarta;Recesso escolar;Recesso;Não
+01/03/2027;01/03/2027;Segunda;Avaliação Fluência Leitora;Avaliação/Bimestre;Sim
+03/03/2027;03/03/2027;Quarta;Trabalho Coletivo;Trabalho Coletivo;Sim
+15/03/2027;15/03/2027;Segunda;Dia do Estudante de Atitude;Evento escolar;Sim
+25/03/2027;25/03/2027;Quinta;Recesso escolar;Recesso;Não
+26/03/2027;26/03/2027;Sexta;Sexta-feira Santa;Feriado;Não
+28/03/2027;28/03/2027;Domingo;Páscoa;Feriado;Não
+30/03/2027;01/04/2027;Terça a Quinta;Blocos de Avaliações;Avaliação/Bimestre;Sim
+09/04/2027;09/04/2027;Sexta;Conselho de Classe/Encerramento do Bimestre;Avaliação/Bimestre;Sim
+20/04/2027;20/04/2027;Terça;Dia Estadual da Paz na Escola;Evento escolar;Sim
+21/04/2027;21/04/2027;Quarta;Tiradentes;Feriado;Não
+01/05/2027;01/05/2027;Sábado;Dia do trabalho;Feriado;Não
+05/05/2027;05/05/2027;Quarta;Trabalho Coletivo;Trabalho Coletivo;Sim
+27/05/2027;27/05/2027;Quinta;Corpus Christi;Feriado;Não
+28/05/2027;28/05/2027;Sexta;Recesso escolar;Recesso;Não
+01/06/2027;01/06/2027;Terça;Avaliação Formativa;Avaliação/Bimestre;Sim
+15/06/2027;17/06/2027;Terça a Quinta;Blocos de Avaliações;Avaliação/Bimestre;Sim
+23/06/2027;23/06/2027;Quarta;Culminância Eletiva;Evento escolar;Sim
+30/06/2027;30/06/2027;Quarta;Conselho de Classe/Encerramento do Bimestre;Avaliação/Bimestre;Sim
+01/07/2027;30/07/2027;Quinta a Sexta;Férias;Férias;Não
+31/07/2027;31/07/2027;Sábado;Evento não informado;Evento escolar;Não
+02/08/2027;02/08/2027;Segunda;Trabalho Coletivo;Trabalho Coletivo;Sim
+03/08/2027;03/08/2027;Terça;Retorno das aulas;Marco do ano letivo;Sim
+06/08/2027;06/08/2027;Sexta;Dia e Semana Estadual de Comemoração à Lei Maria da Penha;Evento escolar;Sim
+11/08/2027;11/08/2027;Quarta;Dia do Estudante;Evento escolar;Sim
+01/09/2027;01/09/2027;Quarta;Trabalho Coletivo;Trabalho Coletivo;Sim
+06/09/2027;06/09/2027;Segunda;Recesso escolar;Recesso;Não
+07/09/2027;07/09/2027;Terça;Independência do Brasil;Feriado;Não
+17/09/2027;17/09/2027;Sexta;Dia e Semana Nacional de Trânsito nas Escolas;Evento escolar;Sim
+21/09/2027;23/09/2027;Terça a Quinta;Blocos de Avaliações;Avaliação/Bimestre;Sim
+05/10/2027;05/10/2027;Terça;Avaliação Externa/Institucional;Avaliação/Bimestre;Sim
+07/10/2027;07/10/2027;Quinta;Dia Nacional de Segurança e de Saúde nas Escolas;Evento escolar;Sim
+08/10/2027;08/10/2027;Sexta;Conselho de Classe/Encerramento do Bimestre;Avaliação/Bimestre;Sim
+11/10/2027;11/10/2027;Segunda;Recesso escolar;Recesso;Não
+12/10/2027;12/10/2027;Terça;Nossa Senhora Aparecida;Feriado;Não
+15/10/2027;15/10/2027;Sexta;Comemoração Dia do Professor;Evento escolar;Não
+21/10/2027;21/10/2027;Quinta;Dia Estadual da Família na Escola;Evento escolar;Sim
+28/10/2027;28/10/2027;Quinta;Dia do Servidor Público;Feriado;Não
+02/11/2027;02/11/2027;Terça;Finados;Feriado;Não
+03/11/2027;03/11/2027;Quarta;Avaliação Fluência Leitora;Avaliação/Bimestre;Sim
+10/11/2027;10/11/2027;Quarta;Trabalho Coletivo;Trabalho Coletivo;Sim
+15/11/2027;15/11/2027;Segunda;Proclamação da República do Brasil;Feriado;Não
+20/11/2027;20/11/2027;Sábado;Dia Nacional de Zumbi e da Consciência Negra;Feriado;Não
+30/11/2027;02/12/2027;Terça a Quinta;Blocos de Avaliações;Avaliação/Bimestre;Sim
+08/12/2027;08/12/2027;Quarta;Culminância Eletiva;Evento escolar;Sim
+17/12/2027;17/12/2027;Sexta;Término das aulas/Conselho de classe;Avaliação/Bimestre;Sim
+25/12/2027;25/12/2027;Sábado;Natal;Feriado;Não
