@@ -4,56 +4,19 @@
 > `shared/aula-md.js` (+ `shared/aula-md.css`) e as práticas usam o visual
 > base (`shared/aula-base.css` + `shared/aula-base.js`, seção 8).
 >
-> **Trilha de referência (completa, teoria + 2 práticas):**
-> `bd-nosql` em Sistemas → Banco de Dados
-> (`turmas/sistemas/aulas/bd-nosql-teoria.md`,
-> `turmas/sistemas/atividades/bd-nosql-teoria.html`,
-> `bd-nosql-consultoria.html` e `bd-nosql-modelagem.html`).
->
-> **Outras trilhas no layout novo:** as do **FinancApp** em Sistemas (trilha
-> única `projeto-financapp`, no card "Projetos") e **Motor Phaser: Construa
-> o Pacman** em Jogos (`cod-phaser`).
->
-> **Semana 12–18/10/2026:** `mundo-profissoes` (Mundo do Trabalho,
-> compartilhada: arquivos em `turmas/sistemas/`), `prog-comentarios`
-> (Sistemas), `teste-bugs`, `fund-jogo2d` (prática com
-> `js-challenge-engine.js` no visual base) e `cod-phaser-final` (Jogos).
->
-> **Aulão de 04/11/2026 (Jogos):** `mundo-enigma-estudio`, `vida-enigma-equipe`
-> e `projetos-enigma-documento`, três trilhas ligadas pela mesma história, para
-> dia com internet (sem internet, a Aula 11 do Criar Material traz o mesmo caso).
-> Ficam **sempre visíveis** (`exigeLiberacao: false`, a pedido do professor),
-> sem esperar o "Liberar em" da Gestão.
-> As práticas usam o motor `shared/enigma-logica.js` (+ `.css`), com etapas
-> `grade` (tabela de eliminação), `caso`, `escrita` e `visto`. Todo enigma novo
-> precisa ter **uma única solução**, conferida por força bruta sobre
-> `EnigmaLogica.dados` (seção 11).
->
-> **Aulão do DS (Sistemas → Mundo do Trabalho):** `mundo-aulao-ds`, versão
-> direta das três Missões acima numa trilha só, **sem teoria em slides, a
-> pedido do professor**: seis desafios (`aulao-ds-bloco1..6.html`), cada um com
-> duas etapas `copiar` (textos curtos para o caderno, uma no começo e outra no meio) e atividades `grade`/`caso`
-> do `enigma-logica.js`, com `copiarAtividades: true` (o aluno também copia cada atividade e a resposta no caderno).
->
-> **Práticas visuais (só para adaptação individual):** `caixas-engel` usa o
-> motor `shared/caixas-visuais.js` (+ `.css`), com etapas `ver`, `montar`,
-> `escolher`, `digitar` e `livre`. Não tem teoria em `.md` por decisão do
-> professor: o aluno é surdo e lê com dificuldade, então nada depende de som
-> e o texto é mínimo.
->
-> **Carga horária:** quando o professor manda a linha do plano de ensino
-> ("Aula N - data", com um mínimo de horas), teoria + práticas precisam
-> cobrir esse tempo. Anote a estimativa por módulo num comentário da trilha
-> no `config.js`.
+> **Conteúdo apagado em 08/12/2026:** as turmas ficaram sem matérias nem
+> trilhas. Os modelos de casca e de prática estão escritos neste documento;
+> as trilhas de exemplo citadas abaixo (`bd-nosql`, `cod-phaser`) só existem
+> no histórico do git — `git show ea2fdf6:turmas/sistemas/atividades/bd-nosql-teoria.html`.
 
 Este documento vale para **toda trilha criada daqui pra frente** nas turmas
 Jogos Digitais (`turmas/jogos/`) e Desenvolvimento de Sistemas
 (`turmas/sistemas/`).
 
-- **Trilhas já construídas não mudam.** As 136 atividades existentes seguem o
-  padrão antigo, documentado no `README.md` ("Diretrizes de conteúdo
-  educacional"). Não migre, não "modernize" e não copie nenhuma delas como
-  modelo para trilha nova.
+- **As trilhas antigas foram apagadas** (08/12/2026). Se recuperar alguma do
+  histórico do git, ela está no padrão antigo, documentado no `README.md`
+  ("Diretrizes de conteúdo educacional"): não copie como modelo para trilha
+  nova.
 - **O que muda é só o layout de apresentação.** Regras de nota, progresso,
   cadeado entre módulos, capacidade MSEP e qualidade das perguntas continuam
   exatamente como hoje.
@@ -196,7 +159,7 @@ escolha (quiz de teoria)":
 Um arquivo de poucas linhas, sem CSS próprio, que só carrega o motor
 compartilhado e diz qual `.md` usar e qual a chave de progresso. Copie e
 troque só o título, o `ACTIVITY_LOCATION` (duas vezes) e o caminho do `.md`
-(modelo real: `turmas/sistemas/atividades/bd-nosql-teoria.html`):
+(modelo real, no histórico do git: `git show ea2fdf6:turmas/sistemas/atividades/bd-nosql-teoria.html`):
 
 ```html
 <!DOCTYPE html>
@@ -324,7 +287,7 @@ Igual ao de hoje (ver `README.md`, "Hierarquia Matéria → Trilha → Módulo")
 - O **visual** vem de `shared/aula-base.css` + `shared/aula-base.js`. A página
   da prática NÃO traz CSS de layout próprio — no máximo a cor de destaque da
   trilha e o que for específico daquele exercício.
-- **Modelo de referência:** `turmas/jogos/atividades/cod-phaser-pratica.html`
+- **Modelo de referência** (no histórico do git): `git show ea2fdf6:turmas/jogos/atividades/cod-phaser-pratica.html`
   (roteiro em etapas com visto do professor).
 
 ### 8.1 Como usar

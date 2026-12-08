@@ -3,8 +3,6 @@ name: Deploy Axis
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,36 +15,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configurar Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Instalar dependências
-        run: npm ci
-
-      - name: Instalar navegador do Playwright
-        run: npx playwright install --with-deps chromium
-
-      - name: Rodar suíte de testes
-        run: npm test
-
-      - name: Publicar relatório do Playwright em caso de falha
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
+  # Sem suíte de testes desde 08/12/2026 (apagada junto com o conteúdo das
+  # turmas): cada push na main publica direto.
   deploy:
-    needs: test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:

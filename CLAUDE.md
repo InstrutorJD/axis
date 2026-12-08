@@ -35,31 +35,22 @@ em arquivos), esse agente roda numa **git worktree** isolada
 trabalho do checkout principal. Nesse caso valem as regras extras marcadas
 com *(agente em worktree)* abaixo.
 
-## Testes: quem roda é o GitHub, não o agente
+## Testes: não há suíte automática
 
-**Não rode a suíte de testes localmente**: nem `npx playwright test`, nem
-`npm test`, nem um spec isolado. O usuário não quer gastar tokens com isso.
+Em 08/12/2026 a suíte do Playwright (`tests/`) foi apagada junto com o
+conteúdo das turmas. O GitHub Actions (`.github/workflows/deploy.yml`)
+agora **só publica**: cada push na `main` vai direto para o site dos
+alunos, sem nenhuma verificação. Por isso, antes do push, confira o que
+mudou (ao menos `node --check` nos `.js` editados).
 
-Isso **não** dispensa testar o **conteúdo de aula** que você criou ou
-mudou (rodar o código que o aluno vai digitar, abrir a ferramenta de fora
-sem login, resolver a prática até o fim): isso é obrigatório, com scripts
-na pasta temporária, nunca no repositório — ver a seção 11 de
-`docs/padrao-trilhas.md`.
-
-Quem testa é o GitHub Actions (`.github/workflows/deploy.yml`): a cada push
-na `main` ele roda a suíte completa (`npm test`) e **só publica o site se
-todos os testes passarem**. Código quebrado pode chegar na `main`, mas não
-chega no site dos alunos.
-
-O que continua sendo responsabilidade do agente:
-
-- **Mudou um comportamento de propósito? Atualize os testes que esperam o
-  comportamento antigo.** Procure em `tests/` pelo texto, id ou seletor que
-  você mudou (ex.: `grep -rn "btnExamGuardAlerts" tests/`). Se não fizer
-  isso, o GitHub reprova e o deploy fica travado.
-- **Testes novos só quando o usuário pedir.**
-- Se o usuário avisar que o GitHub reprovou, aí sim leia o log da falha
-  (aba Actions) e corrija.
+- **Testes novos só quando o usuário pedir** (e aí será preciso recriar
+  `playwright.config.js`, os scripts de teste no `package.json` e o job
+  `test` no workflow).
+- Continua obrigatório testar o **conteúdo de aula** que você criou ou
+  mudou (rodar o código que o aluno vai digitar, abrir a ferramenta de fora
+  sem login, resolver a prática até o fim), com scripts na pasta
+  temporária, nunca no repositório — ver a seção 11 de
+  `docs/padrao-trilhas.md`.
 
 ## Fluxo de cada tarefa
 

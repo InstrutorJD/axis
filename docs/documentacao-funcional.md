@@ -11,6 +11,13 @@
 
 ---
 
+> **Atualização de 08/12/2026:** todo o conteúdo das turmas foi apagado
+> (matérias, trilhas, atividades, provas, a matéria Recuperação e as aulas de
+> `materiais/`), depois de fechar os bimestres, e a suíte de testes também.
+> As seções 12 (Recuperação), 24 (testes) e 25 (catálogo) e os exemplos de
+> trilhas descrevem o que existia antes — o código está no histórico do git
+> (commit `ea2fdf6`).
+
 ## Sumário
 
 1. [Visão geral](#1-visão-geral)
