@@ -288,7 +288,6 @@
         <div class="tabs" id="mainNavTabs">
           <button class="tab-btn active" data-tab="aulas">Aulas & Atividades</button>
           <button class="tab-btn disabled" id="tabBtnJogos" data-tab="jogos">Jogos 🔒</button>
-          <button class="quick-action-btn" id="btnOpenPixelCode" title="Abrir o PixelCode (editor de HTML, CSS e JavaScript, com navegador) numa aba nova">💻 PixelCode</button>
           ${cfg.id === 'jogos' || cfg.arcadeConvidada ? `<button class="quick-action-btn" id="btnOpenArcade" title="Abrir o Arcade da Turma (os jogos que a turma publicou no GitHub Pages) numa aba nova">🕹️ Arcade</button>` : ''}
           ${currentUser.role === 'professor' ? `<button class="tab-btn" data-tab="gestao">Gestão 🛠️</button>` : ''}
           <div class="nav-right-group">
@@ -621,6 +620,7 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:12px; margin-top:14px;">
                   <button class="btn so-professor" id="btnSalvarNotas">Salvar</button>
+                  <button class="btn btn-secondary" id="btnImprimirNotas" title="Imprime a tabela de notas deste bimestre como está na tela">🖨️ Imprimir</button>
                   <span class="status-msg" id="notasStatus"></span>
                 </div>
               </div>
@@ -3996,6 +3996,96 @@
     setTimeout(() => printWin.print(), 250);
   }
 
+  // Gestão → Lançar Notas → "🖨️ Imprimir": imprime a tabela como está na
+  // tela (mesmas colunas, inclusive o que foi digitado e ainda não salvo),
+  // em vez de recalcular — o que sai no papel é o que o professor vê.
+  // Diferente do "Relatório Completo" (Relatórios), que mostra nota da
+  // prova /100, média geral e pior desempenho.
+  function imprimirNotasLancadas() {
+    const linhas = Array.from(document.querySelectorAll('#notasBody tr'))
+      .filter(tr => tr.children.length > 1);
+    const status = document.getElementById('notasStatus');
+    if (linhas.length === 0) {
+      status.textContent = 'Nada para imprimir: a tabela de notas ainda está vazia.';
+      return;
+    }
+    const bimestre = parseInt(document.getElementById('notasBimestre').value, 10);
+    const fechado = bimestreFechado(bimestre);
+    const esc = escExamGuard;
+    const virgula = s => String(s).replace(/(\d)\.(\d)/g, '$1,$2');
+    const numero = v => {
+      const n = parseNotaManual(String(v).trim());
+      return n === null ? null : n;
+    };
+    const celula = (valor, extra = '') => {
+      const n = numero(valor);
+      if (n === null && extra === '') return '<td>—</td>';
+      const txt = n === null ? '—' : virgula(n.toFixed(2));
+      return `<td${n !== null && n < 6 ? ' class="baixa"' : ''}>${txt}${extra ? ` <small>${esc(virgula(extra))}</small>` : ''}</td>`;
+    };
+
+    const cabecalho = Array.from(document.querySelectorAll('#notasHead th')).map((th, i) => {
+      const rotulo = (th.firstChild && th.firstChild.nodeType === 3 ? th.firstChild.textContent : th.textContent).trim();
+      const peso = th.querySelector('.peso-materia-input');
+      const detalhe = peso ? `peso ${virgula(peso.value || '1')}` : (th.querySelector('.peso-materia-field') ? 'nota manual' : '');
+      return `<th${i === 0 ? ' class="aluno"' : ''}>${esc(rotulo)}${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</th>`;
+    }).join('');
+
+    const corpo = linhas.map(tr => {
+      const tds = Array.from(tr.children);
+      return `<tr><td class="aluno">${esc(tds[0].textContent.trim())}</td>${tds.slice(1).map(td => {
+        const input = td.querySelector('.nota-input');
+        if (input) return celula(input.value);
+        if (td.dataset.soManual) return celula(td.querySelector('.nota-manual-input').value);
+        const valor = td.querySelector('.materia-grade-value');
+        if (valor) return celula(valor.textContent, td.querySelector('.nota-manual-tag') ? '(manual)' : '');
+        // Prova/Nota 3 automáticas: "7.50 (não fez a prova)" etc.
+        const texto = td.textContent.trim().replace(/\s+/g, ' ');
+        const m = texto.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
+        return m ? celula(m[1], m[2]) : `<td>${esc(texto || '—')}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<title>Notas — ${esc(cfg.label)} — ${BIMESTRE_LABELS[bimestre]}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p.sub { font-size: 11px; color: #555; margin: 0 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 10px; }
+  th, td { border: 1px solid #999; padding: 3px 4px; text-align: center; }
+  th small { display: block; font-weight: normal; color: #555; font-size: 8px; }
+  td small { color: #777; font-size: 8px; }
+  th.aluno, td.aluno { text-align: left; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: #f4f4f4; }
+  td.baixa { color: #b3261e; font-weight: bold; }
+  p.legenda { margin-top: 10px; font-size: 10px; color: #555; }
+  .assinatura { margin-top: 40px; width: 260px; border-top: 1px solid #111; text-align: center; font-size: 10px; padding-top: 4px; }
+</style></head>
+<body>
+  <h1>Notas — ${esc(cfg.label)} — ${BIMESTRE_LABELS[bimestre]}</h1>
+  <p class="sub">${fechado ? 'Bimestre fechado (notas congeladas) · ' : ''}Impresso em ${new Date().toLocaleString('pt-BR')}</p>
+  <table>
+    <thead><tr>${cabecalho}</tr></thead>
+    <tbody>${corpo}</tbody>
+  </table>
+  <p class="legenda">Em vermelho: nota abaixo de 6,0 · — = sem nota · (manual) = nota lançada à mão pelo professor</p>
+  <div class="assinatura">Professor(a)</div>
+</body></html>`;
+
+    const printWin = window.open('', '_blank');
+    if (!printWin) {
+      status.textContent = 'O navegador bloqueou a janela de impressão. Libere pop-ups para este site e tente de novo.';
+      return;
+    }
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => printWin.print(), 250);
+  }
+
   // "Acessou o portal" é aproximado pela existência de uma linha em
   // student_activity: o heartbeat (shared/activity-tracker.js) grava/atualiza
   // essa linha assim que a plataforma carrega pro aluno, então sua ausência
@@ -4705,6 +4795,7 @@
     });
     document.getElementById('toggleNotasManuais').addEventListener('click', () => setEdicaoNotasManuais(!edicaoNotasManuais));
     document.getElementById('btnSalvarNotas').addEventListener('click', salvarNotas);
+    document.getElementById('btnImprimirNotas').addEventListener('click', imprimirNotasLancadas);
     document.getElementById('btnSalvarBimestreDatas').addEventListener('click', salvarBimestreDatas);
     document.getElementById('tblGestaoBimestresBody').addEventListener('click', onAcaoBimestreNotas);
     document.getElementById('btnSalvarTrilhaBimestre').addEventListener('click', salvarTrilhaBimestre);
@@ -5590,10 +5681,6 @@
         }
         switchTab(tabTarget);
       });
-    });
-
-    document.getElementById('btnOpenPixelCode').addEventListener('click', () => {
-      window.open('../../pixelcode.html', '_blank');
     });
 
     // Arcade da Turma (arcade.html na raiz): página separada, numa aba nova.

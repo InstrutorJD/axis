@@ -1,6 +1,6 @@
 ---
 name: auditoria-seguranca
-description: Auditoria de segurança do Axis (portal de aulas) — RLS e funções do Supabase em sql/, checagens que só existem no navegador, XSS, tokens de visto e de prova, isolamento do PixelCode, credenciais e dados pessoais no repositório. Usar quando o usuário pedir auditoria, revisão ou verificação de segurança do projeto inteiro ou de uma parte (ex.: "/auditoria-seguranca sql"). Só lê e relata; não corrige nada.
+description: Auditoria de segurança do Axis (portal de aulas) — RLS e funções do Supabase em sql/, checagens que só existem no navegador, XSS, tokens de visto e de prova, isolamento dos iframes, credenciais e dados pessoais no repositório. Usar quando o usuário pedir auditoria, revisão ou verificação de segurança do projeto inteiro ou de uma parte (ex.: "/auditoria-seguranca sql"). Só lê e relata; não corrige nada.
 ---
 
 # Auditoria de segurança do Axis
@@ -113,11 +113,8 @@ Arquivos: `shared/professor-visto.js`, `shared/exam-proctor.js`,
 - `postMessage`: quem recebe confere `event.origin`? Quem envia usa
   origem específica (não `'*'`) quando o dado é sensível?
 
-### 6. PixelCode e iframes
-- `pixelcode.html`: o `<iframe sandbox>` continua **sem**
-  `allow-same-origin`? O código do aluno não pode alcançar a sessão,
-  o localStorage nem o portal.
-- Outros iframes de módulos/atividades: `sandbox`/`allow` coerentes?
+### 6. Iframes
+- Iframes de módulos/atividades: `sandbox`/`allow` coerentes?
 - Scripts de CDN (`cdn.jsdelivr.net` etc.) sem versão fixa: risco de
   supply chain (médio/baixo).
 

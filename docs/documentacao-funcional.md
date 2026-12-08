@@ -28,7 +28,7 @@
 13. [Jogos da aba Jogos](#13-jogos-da-aba-jogos)
 14. [Jogos de sala sem login (QR Code)](#14-jogos-de-sala-sem-login-qr-code)
 15. [Arcade da Turma](#15-arcade-da-turma)
-16. [Ferramentas na barra do portal (GitHub, Canva, PixelCode)](#16-ferramentas-na-barra-do-portal)
+16. [Ferramentas na barra do portal (GitHub, Canva)](#16-ferramentas-na-barra-do-portal)
 17. [Painel do Professor e ferramentas próprias](#17-painel-do-professor-e-ferramentas-próprias)
 18. [Criar Material (slides a partir de Markdown)](#18-criar-material-slides-a-partir-de-markdown)
 19. [Personalização e acessibilidade](#19-personalização-e-acessibilidade)
@@ -119,7 +119,6 @@ Regras gerais:
 | `turmas/<turma>/atividades/*.html` | aluno | Módulos (teoria, prática, prova, trabalho) |
 | `turmas/<turma>/aulas/*.md` | — | Conteúdo das teorias do padrão novo |
 | `turmas/recuperacao/atividades/*.html` | aluno em recuperação | Atividades da matéria Recuperação |
-| `pixelcode.html` | todos | Editor de código do portal (multi-arquivo) |
 | `arcade.html` | turma Jogos (+ convidados) | Vitrine dos jogos dos alunos no GitHub Pages |
 | `games/*.html` | aluno | Minigames (aba Jogos) e jogos de sala por QR Code |
 | `professor/painel.html` | professor, substituto | Painel/launcher do professor |
@@ -161,7 +160,7 @@ Regras gerais:
 
 ## 6. Portal da turma (aluno)
 
-Barra de abas: **Aulas**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. À direita: botões **GitHub**, **🎨 Canva**, **💻 PixelCode**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
+Barra de abas: **Aulas**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. À direita: botões **GitHub**, **🎨 Canva**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
 
 ### 6.1 Aba Aulas
 - **Grade de matérias** (cards com ícone). Matéria sem trilha visível ganha selo **"Em breve"**.
@@ -327,7 +326,7 @@ Também aqui:
 
 ### 11.3 Chamada e Notas
 - **Chamada**: data (padrão hoje, data local), checkbox "Faltou" por aluno, **✅ Finalizar chamada** (upsert por turma+data+aluno; reabrir a data recarrega). Gera resumo para copiar: Turma, Data, presentes, ausentes.
-- **Lançar Notas**: abre no bimestre atual; colunas por matéria (com campo **Peso**), Prova, Nota 3, Recuperação; destaque vermelho < 6,0 e verde > 8,0 (preferência local); Salvar grava notas e pesos. Bimestre fechado = só leitura.
+- **Lançar Notas**: abre no bimestre atual; colunas por matéria (com campo **Peso**), Prova, Nota 3, Recuperação; destaque vermelho < 6,0 e verde > 8,0 (preferência local); Salvar grava notas e pesos. Bimestre fechado = só leitura. **🖨️ Imprimir** abre a tabela do jeito que está na tela (inclusive o que ainda não foi salvo) numa página de impressão A4 deitada, com notas abaixo de 6,0 em vermelho e linha de assinatura.
 
 ### 11.4 Relatórios
 - **Atividade e Inatividade** (tempo real): o que cada aluno está fazendo e quem está parado; clicar no nome abre o **Perfil do aluno** (mesma tela que ele vê). Recarga limitada (no máximo 1 a cada 5 s, nunca com aba escondida).
@@ -424,15 +423,6 @@ Página estilo site de joguinhos com os jogos que os alunos de **Jogos Digitais*
 ### 16.2 Apresentações (🎨 Canva)
 - Aluno envia link de apresentação (Canva, Google Slides, PowerPoint Online, Gamma — outros recusados) + título; um link por aluno; **some em 72 h**.
 - Professor vê os enviados nas últimas 72 h, abre e marca ✓ "já apresentou" (salvo no banco; cai se o aluno trocar o link).
-
-### 16.3 PixelCode (`pixelcode.html`)
-Editor de código do portal (Monaco), em aba nova:
-- **Projeto com vários arquivos**: explorador (novo, importar/arrastar, renomear, baixar, apagar), abas, imagens até 300 KB (viram data URL e funcionam por nome no HTML/CSS/JS, inclusive `this.load.image` do Phaser).
-- Modos **Página web** (navegador embutido + console, auto-atualizar, nova aba, baixar página com tudo embutido) e **Só JavaScript** (console).
-- Resolve `<link>`/`<script src>`/`fetch("dados.json")`/links entre páginas do projeto.
-- Roda em `<iframe sandbox>` **sem** acesso à sessão; erros com arquivo e linha clicáveis; laços de mais de 2 s são interrompidos.
-- **Autocomplete do projeto inteiro** (ids, classes, arquivos, eventos), atalhos em português, Emmet; pode ser desligado. Explicação em português ao passar o mouse (~85 comandos JS, ~40 HTML, ~30 CSS).
-- Tudo salvo no `localStorage` do navegador.
 
 ---
 
@@ -612,7 +602,7 @@ Script único e idempotente: `sql/supabase-setup-completo.sql` (fonte da verdade
 - **Mundo do Trabalho**: Revoluções Industriais e Indústria 4.0; Inovação e Resolução de Problemas; Trabalho em Equipe; Comprometimento e Autocontrole; Características das Profissões*; Aulão Missão 1: Quem faz o quê?*.
 - **Introdução ao Desenvolvimento de Projetos**: Métodos e Estratégias; Fases de um Projeto; Estrutura da Base de Dados*; Elementos Pré-textuais*; Aulão Missão 3: O documento embaralhado*.
 - **Codificação de Jogos**: IDE; Linguagens, Dados e GDD; Segurança e Debugging; POO, Componentes e Multimídia; Ágil e Clean Code; Segurança no Código e IA com Grafos; Motor Godot: Pacman; Motor Phaser: Pacman*; Projeto: Construa seu Jogo; Phaser: Reta Final do Pacman*.
-- **Fundamentos de Programação de Jogos**: Ambiente e Ferramentas; Lógica e Algoritmos 2D; Programação 2D; Multimídia e Versionamento; JavaScript (básico, intermediário); C# (teoria, comparação, prática simples, desafios); GDScript (+ cenários); Lógica de Jogo 2D em JS*; Movimento e Limites no Phaser*; Movimentação Animada no Phaser*; adaptadas (Engel): JS, C#, Lógica, Caixas e Imagens*.
+- **Fundamentos de Programação de Jogos**: Ambiente e Ferramentas; Lógica e Algoritmos 2D; Programação 2D; Multimídia e Versionamento; JavaScript (básico, intermediário); C# (teoria, comparação, prática simples, desafios); GDScript (+ cenários); Lógica de Jogo 2D em JS*; adaptadas (Engel): JS, C#, Lógica, Caixas e Imagens*.
 - **Testes de Jogos Digitais**: Fundamentos e Níveis; Planejamento; Execução por Versão; Roteiros Avançados (trabalho + questionário); Caçando Bugs*; Testando o Meu Próprio Jogo* (relatório); Roteiros (Engel).
 - **Comunicação (Engel)**: Formar Frases (4 níveis); Corrida do Bug (Engel).
 - **Projetos** (nota manual): Cibersegurança (4 grupos); Simulações e material do professor (sem entrega; inclui gerador de 40 fichas fictícias para imprimir); Culminância — jogo da escola em Phaser.
@@ -627,7 +617,7 @@ Script único e idempotente: `sql/supabase-setup-completo.sql` (fonte da verdade
 - **Modelagem de Sistemas 1**: Modelagem de Dados e Requisitos (trabalho + questionário protegido); Roteiro de Trabalho* e Revisão de Regras de Negócio* (estudo de caso VetAgenda).
 - **Projeto de Vida**: as 4 primeiras de Jogos + Autocontrole e Foco*, Cidadania Digital*.
 - **Mundo do Trabalho**: Revoluções; Inovação; Equipe; Profissões*; Aulão (6 blocos)*.
-- **Programação de Aplicativos**: Compilação e Depuração; Projetos com PixelCode; Projeto: Construa seu App (ClipZone); Conexão Segura com Banco; Comentários e Documentação*.
+- **Programação de Aplicativos**: Compilação e Depuração; Projeto: Construa seu App (ClipZone); Conexão Segura com Banco; Comentários e Documentação*.
 - **Projetos** (nota manual): FinancApp — App de Controle Financeiro* (kickoff, modelagem, banco de dados, redes, app); Culminância — Irrigação automatizada com ESP32 e Portal Atlas + Simulador do ENEM.
 - **Prova**: Diagnóstica; Final; Projeto Empreendedor: Crie seu App.
 

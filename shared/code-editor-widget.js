@@ -1,7 +1,5 @@
-// Editor de código compartilhado — mesmo motor (Monaco) e visual do
-// PixelCode (pixelcode.html), pra qualquer atividade poder ter um campo de
-// código com realce de sintaxe de verdade em vez de um textarea simples,
-// sem precisar embutir a página do PixelCode num iframe.
+// Editor de código compartilhado (Monaco), pra qualquer atividade poder ter um campo de
+// código com realce de sintaxe de verdade em vez de um textarea simples.
 //
 // Uso: window.PortalCodeEditor.create(containerEl, { value, readOnly, onRun })
 // devolve uma Promise que resolve pra uma instância normal do Monaco

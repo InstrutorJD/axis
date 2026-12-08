@@ -169,7 +169,6 @@ test.describe('turmas/sistemas/plataforma.html — trilha SQL desbloqueia jogos'
       localStorage.setItem(`aulao_ds_bloco6_progress_${user}`, JSON.stringify(['copiar', 'grade-materiais', 'copiar-2', 'caso-citacao', 'caso-ordem']));
       localStorage.setItem(`prog_depuracao_teoria_progress_${user}`, JSON.stringify({ completed: true }));
       localStorage.setItem(`prog_depuracao_pratica_progress_${user}`, JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]));
-      localStorage.setItem(`prog_projetos_pixelcode_progress_${user}`, JSON.stringify([1, 2, 3, 4]));
       localStorage.setItem(`clipzone_construcao_progress_${user}`, JSON.stringify({ completed: true }));
     }, 'alexandre.natal');
 
