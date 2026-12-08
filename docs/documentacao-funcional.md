@@ -35,7 +35,7 @@
 13. [Jogos da aba Jogos](#13-jogos-da-aba-jogos)
 14. [Jogos de sala sem login (QR Code)](#14-jogos-de-sala-sem-login-qr-code)
 15. [Arcade da Turma](#15-arcade-da-turma)
-16. [Ferramentas na barra do portal (GitHub, Canva)](#16-ferramentas-na-barra-do-portal)
+16. [Ferramentas na barra do portal (GitHub)](#16-ferramentas-na-barra-do-portal)
 17. [Painel do Professor e ferramentas próprias](#17-painel-do-professor-e-ferramentas-próprias)
 18. [Criar Material (slides a partir de Markdown)](#18-criar-material-slides-a-partir-de-markdown)
 19. [Personalização e acessibilidade](#19-personalização-e-acessibilidade)
@@ -167,9 +167,9 @@ Regras gerais:
 
 ## 6. Portal da turma (aluno)
 
-Barra de abas: **Aulas**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. À direita: botões **GitHub**, **🎨 Canva**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
+Barra de abas: **Conteúdos**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. À direita: botões **GitHub**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
 
-### 6.1 Aba Aulas
+### 6.1 Aba Conteúdos
 - **Grade de matérias** (cards com ícone). Matéria sem trilha visível ganha selo **"Em breve"**.
 - Dentro da matéria: capacidade da trilha no topo, cards dos módulos, cadeado 🔒 nos que têm pré-requisito pendente.
 - Com 2+ trilhas, um `<select>` agrupado em **⚠️ Em atraso / 🟢 Em aberto / ✅ Concluídas**.
@@ -427,10 +427,6 @@ Página estilo site de joguinhos com os jogos que os alunos de **Jogos Digitais*
 - Aluno cadastra link do **repositório** e do **GitHub Pages** (validação de formato, correção de `http`/sem protocolo).
 - Professor/substituto vê a lista "GitHub da turma" com "N de M cadastraram".
 
-### 16.2 Apresentações (🎨 Canva)
-- Aluno envia link de apresentação (Canva, Google Slides, PowerPoint Online, Gamma — outros recusados) + título; um link por aluno; **some em 72 h**.
-- Professor vê os enviados nas últimas 72 h, abre e marca ✓ "já apresentou" (salvo no banco; cai se o aluno trocar o link).
-
 ---
 
 ## 17. Painel do Professor e ferramentas próprias
@@ -539,7 +535,7 @@ Script único e idempotente: `sql/supabase-setup-completo.sql` (fonte da verdade
 | `node_wallet_locks` (+ `network_nodes`, `node_permissions`, `node_shields` criadas fora do script) | Jogo GitHack OS |
 | `user_preferences` | Personalização, layout do painel, aulas excluídas do Criar Material |
 | `student_github_links` | Repositório e Pages do aluno |
-| `student_canva_links` | Link de apresentação (72 h), apresentado_em |
+| `student_canva_links` | Link de apresentação (72 h), apresentado_em — sem uso desde 08/12/2026 (botão 🎨 removido) |
 | `arcade_jogos_professor`, `arcade_likes`, `arcade_test_cases` | Arcade |
 | `professor_materiais` | Aulas `.md` salvas/editadas no portal |
 | `professor_notas` | Conhecimentos |

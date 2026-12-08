@@ -286,13 +286,12 @@
 
       <div class="app-container">
         <div class="tabs" id="mainNavTabs">
-          <button class="tab-btn active" data-tab="aulas">Aulas & Atividades</button>
+          <button class="tab-btn active" data-tab="aulas">Conteúdos</button>
           <button class="tab-btn disabled" id="tabBtnJogos" data-tab="jogos">Jogos 🔒</button>
           ${cfg.id === 'jogos' || cfg.arcadeConvidada ? `<button class="quick-action-btn" id="btnOpenArcade" title="Abrir o Arcade da Turma (os jogos que a turma publicou no GitHub Pages) numa aba nova">🕹️ Arcade</button>` : ''}
           ${currentUser.role === 'professor' ? `<button class="tab-btn" data-tab="gestao">Gestão 🛠️</button>` : ''}
           <div class="nav-right-group">
             <button type="button" class="quick-token-btn github-btn" id="btnGithubLinks" title="GitHub" aria-label="GitHub">${window.PortalGithub ? window.PortalGithub.SVG : 'GH'}</button>
-            <button type="button" class="quick-token-btn" id="btnCanvaLinks" title="Apresentação: Canva, Google Slides, PowerPoint ou Gamma (link temporário, some em 72 h)" aria-label="Apresentação">🎨</button>
             ${currentUser.role === 'professor' ? `<button class="quick-token-btn" id="btnQuickToken" title="Ver/gerar o token de Dar Visto e Pular Etapa">🔑</button>` : ''}
             <button class="tab-btn profile-tab-btn" data-tab="perfil" id="btnPerfilTab" title="Meu perfil e personalização do portal">
               <span id="perfilTabEmoji">${prefs.avatarEmoji || '👤'}</span>
@@ -334,8 +333,6 @@
                   <button type="button" class="aulas-visao-btn" data-visao="pendentes" onclick="PortalCore.mudarVisaoAulas('pendentes')">📋 Pendentes <span class="aulas-visao-num" id="pendentesNum"></span></button>
                 </div>
                 <div id="visaoMaterias">
-                  <h2 style="margin:0 0 4px;">Matérias</h2>
-                  <p style="font-size:11px; color:var(--ink-dim); margin:0 0 16px;">Escolha uma matéria para ver as trilhas dela.</p>
                   <div class="card-grid" id="materiaCardGrid"></div>
                 </div>
                 <div id="visaoPendentes" hidden>
@@ -970,7 +967,7 @@
     openMateriaKey = null;
     renderPendentes();
     if (typeof window.resumeActivityHeartbeat === 'function') {
-      window.resumeActivityHeartbeat('aulas_materias', 'Aulas & Atividades — Escolhendo matéria');
+      window.resumeActivityHeartbeat('aulas_materias', 'Conteúdos — Escolhendo matéria');
     }
   }
 
@@ -1935,7 +1932,7 @@
     if (!liberarEm && exigeLiberacao(trilha)) return { text: '⏸ Aguardando data de liberação (aluno não vê)', color: 'var(--yellow)' };
     if (!num && !liberarEm) return { text: 'Sempre visível', color: 'var(--ink-dim)' };
     const b = (num && bimestreDatesCache[num]) || {};
-    if (b.fim && b.fim < hoje) return { text: 'Encerrada — sumiu da Aulas', color: 'var(--blood-bright)' };
+    if (b.fim && b.fim < hoje) return { text: 'Encerrada — sumiu de Conteúdos', color: 'var(--blood-bright)' };
     if (liberarEm && b.fim && liberarEm > b.fim) return { text: '⚠️ Data depois do fim do bimestre', color: 'var(--blood-bright)' };
     if (liberarEm && b.inicio && liberarEm < b.inicio) return { text: '⚠️ Data antes do início do bimestre', color: 'var(--blood-bright)' };
     if (b.inicio && b.inicio > hoje && !(liberarEm && liberarEm > b.inicio)) return { text: 'Ainda não iniciada', color: 'var(--ink-dim)' };
@@ -4840,7 +4837,7 @@
       const materiaAberta = document.getElementById('materiaDetailArea').style.display !== 'none';
       if (!materiaAberta) {
         if (typeof window.resumeActivityHeartbeat === 'function') {
-          window.resumeActivityHeartbeat('aulas_materias', 'Aulas & Atividades — Escolhendo matéria');
+          window.resumeActivityHeartbeat('aulas_materias', 'Conteúdos — Escolhendo matéria');
         }
       } else {
         const select = document.getElementById('trilhaSelect');
@@ -4963,7 +4960,7 @@
     }
   }
 
-  // ---------- Módulos de trilha (Aulas & Atividades) ----------
+  // ---------- Módulos de trilha (Conteúdos) ----------
   function openModule(trilhaKey, modKey) {
     const trilha = navTrilhas().find(t => t.key === trilhaKey);
     const mod = findModule(trilhaKey, modKey);
@@ -5751,12 +5748,6 @@
       if (!window.PortalGithub) return;
       window.PortalGithub.abrir({ client: sbClient, user: currentUser, alunos: turmaStudents(), turmaLabel: cfg.label });
     });
-    // Botão 🎨 (todos): aluno envia o link do Canva (some em 72 h); professor
-    // vê as apresentações da turma aberta. Ver shared/canva-links.js.
-    document.getElementById('btnCanvaLinks').addEventListener('click', () => {
-      if (!window.PortalCanva) return;
-      window.PortalCanva.abrir({ client: sbClient, user: currentUser, alunos: turmaStudents(), turmaLabel: cfg.label });
-    });
     document.getElementById('btnFontBigger').addEventListener('click', () => {
       a11y.fontScale = Math.min(1.6, Math.round((a11y.fontScale + 0.1) * 10) / 10);
       applyA11y();
@@ -5777,7 +5768,7 @@
     window.ACTIVITY_STUDENT_TURMA = currentUser.turma;
     window.ACTIVITY_STUDENT_ROLE = currentUser.role;
     window.ACTIVITY_LOCATION = 'aulas_materias';
-    window.ACTIVITY_LABEL = 'Aulas & Atividades — Escolhendo matéria';
+    window.ACTIVITY_LABEL = 'Conteúdos — Escolhendo matéria';
 
     const tracker = document.createElement('script');
     tracker.src = '../../shared/activity-tracker.js';
