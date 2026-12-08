@@ -240,8 +240,8 @@
   // Prática de code review de verdade: o `code` abaixo (mostrado, mas não
   // copiável) tem um bug real e FIXO. O aluno lê, digita do zero a versão
   // corrigida no textarea de resposta e clica em Executar — o código
-  // digitado roda de verdade aqui (sandbox via `new Function`, igual ao
-  // PixelCode), e o console mostra a saída real ou o erro lançado. O
+  // digitado roda de verdade aqui (sandbox via `new Function`), e o
+  // console mostra a saída real ou o erro lançado. O
   // chamado só é dado como resolvido quando algum console.log(...) do
   // código do aluno bate (trim + minúsculas) com `expectedOutput` — não
   // é comparação de texto "de olho", é execução de verdade.
@@ -509,7 +509,7 @@
     }
   }
 
-  // Roda o código do aluno num sandbox simples (mesmo esquema do PixelCode:
+  // Roda o código do aluno num sandbox simples (
   // `new Function` recebendo um console falso) — nunca deixa uma exceção do
   // código do aluno escapar pra fora, vira `error` com nome+mensagem.
   function runStudentCode(code) {

@@ -1066,12 +1066,12 @@ window.TURMA_CONFIG_SISTEMAS = {
         {
           key: 'prog-depuracao',
           label: 'Compilação e Depuração de Código',
-          desc: 'Aprenda a teoria e depois corrija bugs de verdade, depurando no PixelCode.',
+          desc: 'Aprenda a teoria e depois corrija bugs de verdade, depurando com o console.',
           capacidade: 'Identificar erros de acordo com o requisito do programa e linguagem; Utilizar o ambiente de desenvolvimento (IDE) para rastreabilidade do código.',
           modules: [
             {
               key: 'teoria', title: 'Teoria — Compilação e Depuração',
-              desc: 'Tipos de erro (sintaxe, execução, lógica), o que é depurar de verdade, revisão de sintaxe do mais básico (string sem aspas, nome de variável errado) ao intermediário (atribuição x comparação, switch/break, ordem de argumentos, ordem de if/else if, operadores de comparação) e como usar o PixelCode: escrever, executar e ler erros e valores no console.',
+              desc: 'Tipos de erro (sintaxe, execução, lógica), o que é depurar de verdade, revisão de sintaxe do mais básico (string sem aspas, nome de variável errado) ao intermediário (atribuição x comparação, switch/break, ordem de argumentos, ordem de if/else if, operadores de comparação) e como depurar: ler mensagens de erro e usar console.log() pra ver valores no meio da execução.',
               icon: '🧑‍💻', src: 'atividades/prog-depuracao-teoria.html',
               progressKey: 'prog_depuracao_teoria_progress_', progressMode: 'flag',
               hasSlides: true, hasGabarito: true

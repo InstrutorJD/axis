@@ -131,7 +131,7 @@
     <div>PROGRAMAÇÃO DE APLICATIVOS — CENTRAL DE SISTEMAS (TEORIA)</div>
     <div style="display:flex; align-items:center; gap:12px;">
       <button id="btnGenSlides" class="btn-topbar" style="display:none;">🖨️ Gerar Slides (PPTX)</button>
-      <span>ETAPA <span id="lblStepNum">1</span> DE <span id="lblStepTotal">15</span></span>
+      <span>ETAPA <span id="lblStepNum">1</span> DE <span id="lblStepTotal">12</span></span>
     </div>
   </div>
   <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
@@ -270,49 +270,7 @@
       }
     },
     {
-      story: 'O <b>PixelCode</b> é o editor de JavaScript do próprio portal: um editor de código de um lado e um console do outro, direto no navegador — sem precisar instalar nada na sua máquina. Ele abre no botão <b>"💻 PixelCode"</b>, no topo do portal.',
-      question: {
-        prompt: 'Um aluno quer testar um código sem instalar editor, compilador nem nada, só usando o que o portal já oferece. Que ferramenta resolve isso?',
-        options: [
-          'O PixelCode, aberto pelo botão no topo do portal',
-          'Um editor de texto qualquer, sem nenhuma configuração',
-          'Isso só é possível instalando um programa na máquina',
-          'Um aplicativo de celular específico pra cada linguagem'
-        ],
-        correctIndex: 0,
-        explanation: 'Isso! O PixelCode entrega um editor completo com console, no navegador, sem instalar nada — só clicar no botão no topo do portal.'
-      }
-    },
-    {
-      story: 'Pra abrir o PixelCode: no topo do portal, clique no botão <b>"💻 PixelCode"</b> — ele abre numa aba nova, já com um editor pronto pra escrever JavaScript.',
-      question: {
-        prompt: 'Um colega nunca abriu o PixelCode e não sabe por onde começar. Por onde ele deve procurar?',
-        options: [
-          'No botão "💻 PixelCode", no topo do portal',
-          'No menu de configurações da própria conta',
-          'Isso só é possível pelo aplicativo de celular',
-          'Dentro da aba "Perfil" do portal'
-        ],
-        correctIndex: 0,
-        explanation: 'Exato! O botão "💻 PixelCode" fica no topo do portal e abre o editor numa aba nova.'
-      }
-    },
-    {
-      story: 'Dentro do PixelCode, digite o código no editor à esquerda e clique em <b>"▶ Executar"</b> (ou Ctrl+Enter) pra rodar. Tudo que o código imprimir com <code>console.log(...)</code> aparece no <b>Console</b>, à direita.',
-      question: {
-        prompt: 'Você digitou um código no editor do PixelCode e quer rodá-lo pra ver o resultado. O que você faz?',
-        options: [
-          'Clica em "▶ Executar" (ou usa Ctrl+Enter)',
-          'Salva o arquivo e espera o resultado aparecer sozinho',
-          'Recarrega a página inteira do portal',
-          'Copia o código pra barra de endereço do navegador'
-        ],
-        correctIndex: 0,
-        explanation: 'Isso! O botão "▶ Executar" (ou o atalho Ctrl+Enter) roda o código e manda tudo que os console.log() imprimirem pro Console ao lado.'
-      }
-    },
-    {
-      story: 'Quando o resultado sai errado (erro de lógica), rodar de novo do mesmo jeito não ajuda — é hora de <b>depurar de verdade</b>. Como o PixelCode não tem breakpoint, a técnica é outra: espalhe <code>console.log(...)</code> extras entre as linhas do código, pra ver o valor de cada variável NAQUELE ponto exato da execução.',
+      story: 'Quando o resultado sai errado (erro de lógica), rodar de novo do mesmo jeito não ajuda — é hora de <b>depurar de verdade</b>. Uma técnica simples, que funciona em qualquer lugar onde o JavaScript roda: espalhe <code>console.log(...)</code> extras entre as linhas do código, pra ver o valor de cada variável NAQUELE ponto exato da execução.',
       question: {
         prompt: 'Uma função devolve um valor errado e você quer ver o que uma variável vale no meio da execução, sem breakpoint disponível. O que você faz?',
         options: [
@@ -326,13 +284,13 @@
       }
     },
     {
-      story: 'Quando o código quebra de verdade (erro de sintaxe ou de execução), o PixelCode mostra a mensagem de erro em VERMELHO no Console — o nome do erro, a mensagem e, quando possível, até a linha. Leia essa mensagem com atenção: ela costuma apontar direto pra causa do bug.',
+      story: 'Quando o código quebra de verdade (erro de sintaxe ou de execução), a mensagem de erro aparece em VERMELHO no console — o nome do erro, a mensagem e, quando possível, até a linha. Leia essa mensagem com atenção: ela costuma apontar direto pra causa do bug.',
       question: {
-        prompt: 'Você rodou um código no PixelCode e o console mostrou uma linha vermelha com "ReferenceError: joao is not defined". O que essa mensagem indica?',
+        prompt: 'Você rodou um código e o console mostrou uma linha vermelha com "ReferenceError: joao is not defined". O que essa mensagem indica?',
         options: [
           'Um erro de execução: o código usou uma variável que não existe',
           'Um aviso sem importância, que pode ser ignorado',
-          'Que o PixelCode travou e precisa recarregar a página',
+          'Que o navegador travou e precisa recarregar a página',
           'Que o código rodou certo, só demorou mais que o normal'
         ],
         correctIndex: 0,
@@ -340,9 +298,9 @@
       }
     },
     {
-      story: 'Resumindo o fluxo de prática: leia o que o código DEVERIA fazer, rode no PixelCode, compare com o que ele REALMENTE faz e, se estiver errado, leia a mensagem de erro (ou adicione console.log() extras) pra rastrear onde a lógica diverge. Corrija, rode de novo, e só então confirme o valor certo no console. Agora você já sabe o que é compilação, os tipos de erro, e como depurar de verdade no PixelCode!',
+      story: 'Resumindo o fluxo de prática: leia o que o código DEVERIA fazer, rode o código, compare com o que ele REALMENTE faz e, se estiver errado, leia a mensagem de erro (ou adicione console.log() extras) pra rastrear onde a lógica diverge. Corrija, rode de novo, e só então confirme o valor certo no console. Agora você já sabe o que é compilação, os tipos de erro, e como depurar de verdade!',
       question: {
-        prompt: 'Depois de corrigir um bug e rodar o código de novo no PixelCode, qual é o próximo passo antes de responder no portal?',
+        prompt: 'Depois de corrigir um bug e rodar o código de novo, qual é o próximo passo antes de responder no portal?',
         options: [
           'Conferir, no console, o valor que o código imprime agora',
           'Responder de cabeça, sem rodar o código outra vez',
@@ -392,7 +350,7 @@
     mentor: { rowClass: "eri", avatar: "🧑‍💻", name: "Bit, Mentor de Código" },
     finishPassed: {
       title: "Compilação e Depuração concluídos!",
-      introHtml: "<p>Você já sabe diferenciar erro de sintaxe, execução e lógica, revisou os pontos de sintaxe que mais escondem bugs — desde os mais básicos (string sem aspas, nome de variável errado) até atribuição x comparação, switch/break, ordem de argumentos, ordem de if/else if e operadores de comparação — e sabe usar o PixelCode (rodar, ler mensagens de erro e console.log extras) pra rastrear um bug até a causa raiz.</p>",
+      introHtml: "<p>Você já sabe diferenciar erro de sintaxe, execução e lógica, revisou os pontos de sintaxe que mais escondem bugs — desde os mais básicos (string sem aspas, nome de variável errado) até atribuição x comparação, switch/break, ordem de argumentos, ordem de if/else if e operadores de comparação — e sabe rodar o código, ler mensagens de erro e usar console.log extras pra rastrear um bug até a causa raiz.</p>",
       closingHtml: "<p>Agora é hora de colocar a mão na massa: volte à trilha e abra o módulo de prática da Central de Sistemas — lá você vai corrigir bugs de verdade.</p>",
       restartLabel: "🔁 Rever a teoria"
     }
