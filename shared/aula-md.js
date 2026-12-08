@@ -1,10 +1,12 @@
 // Motor das TEORIAS do padrão novo de trilhas (docs/padrao-trilhas.md,
 // seções 4, 5 e 7). Lê um arquivo .md no MESMO formato do "Criar Material"
 // (materiais/instrucoes-para-ia.md) e monta:
-//   - pro ALUNO: a aula em cartões, um slide por etapa, com as perguntas
-//     valendo nota (80% pra concluir, alternativas embaralhadas, erro não
-//     revela a certa, pergunta respondida não volta a aparecer);
-//   - pro PROFESSOR: o mesmo percurso sem precisar responder, o botão
+//   - pro ALUNO: a aula numa PÁGINA CORRIDA (rolagem), cada slide do .md
+//     vira uma seção, com as perguntas em cartões no meio do texto valendo
+//     nota (80% pra concluir, alternativas embaralhadas, erro não revela a
+//     certa, pergunta respondida não volta a aparecer). O texto depois de
+//     uma pergunta sem resposta só aparece quando ela é respondida;
+//   - pro PROFESSOR: a página inteira aberta, sem precisar responder, o botão
 //     "▶ Apresentação" (o .md vira os slides do Criar Material em tela
 //     cheia) e o "Gerar Gabarito" (gabarito-generator.js).
 //
@@ -17,6 +19,7 @@
 // Progresso em localStorage (espelhado no Supabase por progress-sync.js):
 //   `${activityLocation}_progress_${user}` =
 //     { lastStepIndex, correctCount, completed, respostas: { [etapa]: 1|0 } }
+//   (lastStepIndex = maior etapa de pergunta respondida; TOTAL no fim.)
 // progressMode 'flag' no config.js (completed = acertou 80% ou mais).
 //
 // O .md é lido de forma SÍNCRONA de propósito: o QuizRush e o gabarito da
@@ -24,7 +27,7 @@
 // generateGabaritoForGestao() logo no onload — com leitura assíncrona, as
 // perguntas ainda não existiriam nessa hora.
 //
-// Depende de: slides-md.js (parser), aula-base.css/js (visual e teclado),
+// Depende de: slides-md.js (parser), aula-base.css (visual),
 // gabarito-generator.js, session.js, activity-tracker.js, progress-sync.js.
 window.AulaMD = (function () {
   const MEU_SRC = (document.currentScript && document.currentScript.src) || '';
@@ -126,6 +129,7 @@ window.AulaMD = (function () {
     const username = new URLSearchParams(location.search).get('user') || 'anon';
     const PROGRESS_KEY = `${activityLocation}_progress_${username}`;
     const ORDEM_KEY = `${activityLocation}_order_${username}`;
+    const LIDAS_KEY = `${activityLocation}_lidas_${username}`;
     const mdUrl = new URL(opts.md, location.href).href;
 
     document.body.innerHTML = `
@@ -134,11 +138,11 @@ window.AulaMD = (function () {
           <div class="ab-topo-titulo" id="amTitulo"></div>
           <div class="am-topo-dir">
             <button type="button" class="am-btn-apresentar" id="btnApresentar" hidden>▶ Apresentação</button>
-            <div class="ab-topo-etapa">Etapa <span id="lblStepNum">1</span> de <span id="lblStepTotal">1</span></div>
+            <div class="ab-topo-etapa" id="amContagem"></div>
           </div>
         </header>
         <div class="ab-progresso"><div class="ab-progresso-fill" id="progressFill"></div></div>
-        <main class="ab-palco" id="palco"><div class="ab-coluna" id="stepWrap"></div></main>
+        <main class="ab-palco" id="palco"><div class="ab-coluna am-leitura" id="stepWrap"></div></main>
       </div>`;
     const stepWrap = document.getElementById('stepWrap');
 
@@ -155,10 +159,14 @@ window.AulaMD = (function () {
     const capacidade = opts.capacidade || capacidadeDoPortal();
     const etapas = SM.splitSlides(corpo).map(lines => montarEtapa(SM.parseBlocks(lines, mdUrl)));
     const perguntas = etapas.map((e, i) => (e.tipo === 'pergunta' ? i : -1)).filter(i => i >= 0);
+    // Slide "# Hora da prática!" (capa depois da última pergunta): não vira
+    // seção solta — entra no cartão de resultado, e só quando o aluno
+    // conclui a aula (abaixo de 80% ele precisa refazer, não ir pra prática).
+    const ultimaPergunta = perguntas.length ? perguntas[perguntas.length - 1] : -1;
+    const chamadasFinais = etapas.map((e, i) => (i > 0 && i > ultimaPergunta && e.tipo === 'capa' ? i : -1)).filter(i => i >= 0);
     const TOTAL = etapas.length;
 
     document.getElementById('amTitulo').textContent = tituloAula;
-    document.getElementById('lblStepTotal').textContent = TOTAL;
     document.title = `${tituloAula} — Teoria`;
 
     // ---------- Gabarito (Gestão e QuizRush) ----------
@@ -198,192 +206,305 @@ window.AulaMD = (function () {
       try { localStorage.setItem(ORDEM_KEY, JSON.stringify(ordens)); } catch (e) {}
       return ordens[i];
     }
+    const respondidas = () => perguntas.filter(i => estado.respostas[i] !== undefined).length;
     function reportar(rotulo) {
       if (typeof window.reportActivity === 'function') {
-        window.reportActivity(activityLocation, rotulo, { step: Math.min(atual + 1, TOTAL), total: TOTAL, correctCount: estado.correctCount });
+        window.reportActivity(activityLocation, rotulo, { step: respondidas(), total: perguntas.length, correctCount: estado.correctCount });
       }
     }
 
     let isProfessor = false;
-    let revisao = !!estado.completed; // já concluiu: navega livre, sem mexer na nota
-    let atual = estado.completed ? TOTAL : Math.min(estado.lastStepIndex || 0, TOTAL);
-    let direcao = 1;
+    let revisao = !!estado.completed; // já concluiu: tudo à mostra, sem mexer na nota
 
-    const podeAvancar = i => isProfessor || revisao || etapas[i].tipo !== 'pergunta' || estado.respostas[i] !== undefined;
+    // Página corrida: o texto vem todo em sequência, mas o que está DEPOIS de
+    // uma pergunta sem resposta fica guardado até ela ser respondida (mesmo
+    // ritmo "lê → responde" dos slides). Professor e revisão veem tudo.
+    const travaEm = i => !isProfessor && !revisao && etapas[i].tipo === 'pergunta' && estado.respostas[i] === undefined;
 
-    function nav(voltar, avancar, rotuloAvancar) {
-      return `
-        <div class="ab-nav">
-          ${voltar ? '<button class="btn btn-secondary" id="btnBack">← Voltar</button>' : '<span></span>'}
-          <span class="ab-nav-dica">use ← → do teclado</span>
-          ${avancar ? `<button class="btn" id="btnNext">${rotuloAvancar || 'Próximo →'}</button>` : '<span></span>'}
-        </div>`;
+    function atualizarTopo() {
+      const n = respondidas(), total = perguntas.length;
+      document.getElementById('amContagem').textContent = total ? `❓ ${n} de ${total} respondidas` : '';
+      document.getElementById('progressFill').style.width = (total ? Math.round((n / total) * 100) : 100) + '%';
     }
 
-    function irPara(i) {
-      if (i > atual && atual < TOTAL && !podeAvancar(atual)) return;
-      direcao = i < atual ? -1 : 1;
-      atual = Math.max(0, Math.min(i, TOTAL));
-      if (!revisao && atual > (estado.lastStepIndex || 0) && atual < TOTAL) {
-        estado.lastStepIndex = atual;
-        salvar();
-      }
-      render();
-    }
-
-    function mostrar() {
-      const palco = document.getElementById('palco');
-      if (palco) palco.scrollTop = 0;
-      if (window.AulaBase) window.AulaBase.transicao(stepWrap.querySelector('.ab-cartao'), direcao);
-      const back = document.getElementById('btnBack');
-      if (back) back.addEventListener('click', () => irPara(atual - 1));
-      const next = document.getElementById('btnNext');
-      if (next) next.addEventListener('click', () => irPara(atual + 1));
-    }
-
-    function render() {
-      if (atual >= TOTAL) { renderFim(); return; }
-      const e = etapas[atual];
-      const pct = Math.round((atual / TOTAL) * 100);
-      document.getElementById('progressFill').style.width = pct + '%';
-      document.getElementById('lblStepNum').textContent = atual + 1;
-      const etiqueta = `<div class="ab-cartao-etapa">Etapa ${atual + 1} de ${TOTAL}</div>`;
-      const ultimo = atual === TOTAL - 1;
-      const rotuloFim = ultimo ? (revisao ? 'Ver resultado →' : 'Concluir →') : '';
-
+    function etapaHtml(i) {
+      const e = etapas[i];
       if (e.tipo === 'capa') {
-        reportar(`${tituloAula} — Abertura`);
-        stepWrap.innerHTML = `
-          <article class="ab-cartao am-capa">
-            ${etiqueta}
-            <h1>${e.titulo}</h1>
-            <div class="ab-conteudo">${e.html}</div>
-            ${atual === 0 && capacidade ? `<div class="am-capacidade"><span>Capacidade</span>${esc(capacidade)}</div>` : ''}
-          </article>
-          ${nav(atual > 0, true, rotuloFim)}`;
-      } else if (e.tipo === 'conteudo') {
-        reportar(`${tituloAula} — Etapa ${atual + 1}/${TOTAL}`);
-        stepWrap.innerHTML = `
-          <article class="ab-cartao">
-            ${etiqueta}
-            ${e.titulo ? `<h2>${e.titulo}</h2>` : ''}
-            <div class="ab-conteudo">${e.html}</div>
-          </article>
-          ${nav(atual > 0, true, rotuloFim)}`;
-      } else {
-        renderPergunta(e, etiqueta, rotuloFim);
-        return;
+        return i === 0
+          ? `<header class="ab-cartao am-capa${classeLeitura(i)}" data-etapa="${i}">
+              <h1>${e.titulo}</h1>
+              <div class="ab-conteudo">${e.html}</div>
+              ${capacidade ? `<div class="am-capacidade"><span>Capacidade</span>${esc(capacidade)}</div>` : ''}
+            </header>`
+          : `<section class="ab-cartao am-secao am-chamada${classeLeitura(i)}" data-etapa="${i}"><h2>${e.titulo}</h2><div class="ab-conteudo">${e.html}</div></section>`;
       }
-      mostrar();
-    }
-
-    function renderPergunta(e, etiqueta, rotuloFim) {
-      const i = atual;
+      if (e.tipo === 'conteudo') {
+        return `<section class="ab-cartao am-secao${classeLeitura(i)}" data-etapa="${i}">${e.titulo ? `<h2>${e.titulo}</h2>` : ''}<div class="ab-conteudo">${e.html}</div></section>`;
+      }
       const numero = perguntas.indexOf(i) + 1;
       const resposta = estado.respostas[i];
-      reportar(`${tituloAula} — Pergunta ${numero}/${perguntas.length}${resposta !== undefined ? ' (respondida)' : ''}`);
       const ordem = ordemDa(i);
-      const bloqueada = resposta !== undefined || revisao;
-      stepWrap.innerHTML = `
-        <article class="ab-cartao am-pergunta">
-          ${etiqueta}
+      const faltaLer = resposta === undefined && faltaLerAntes(i).length > 0;
+      const bloqueada = resposta !== undefined || revisao || faltaLer;
+      return `
+        <article class="ab-cartao am-pergunta${faltaLer ? ' am-espera-leitura' : ''}" data-etapa="${i}">
           <h2>❓ ${e.titulo} <span class="am-num">${numero} de ${perguntas.length}</span></h2>
           <div class="ab-conteudo">${e.html}</div>
           <div class="am-opcoes">
             ${ordem.map((orig, pos) => `<button type="button" class="am-opcao" data-orig="${orig}" ${bloqueada ? 'disabled' : ''}><span class="am-letra">${'ABCD'[pos] || '?'}</span><span>${e.opcoes[orig]}</span></button>`).join('')}
           </div>
-          <div id="amFeedback">${resposta !== undefined ? feedbackHtml(e, resposta === 1, true) : ''}</div>
-        </article>
-        ${nav(i > 0, podeAvancar(i), rotuloFim)}`;
-      if (!bloqueada) {
-        stepWrap.querySelectorAll('.am-opcao').forEach(btn => btn.addEventListener('click', () => responder(e, i, btn)));
+          ${faltaLer ? `<div class="am-aviso-leitura">
+            <div>📖 Leia o texto acima para liberar as respostas.</div>
+            <div class="am-leitura-barra"><div class="am-leitura-fill" style="width:${pctLeitura(i)}%"></div></div>
+            <button type="button" class="am-ir-ler">⬆ Ir para o que falta ler</button>
+          </div>` : ''}
+          <div class="am-feedback-wrap">${resposta !== undefined ? feedbackHtml(e, resposta === 1, true) : ''}</div>
+        </article>`;
+    }
+
+    // ---------- Tempo mínimo de leitura ----------
+    // Pra ninguém rolar direto até as perguntas e chutar: cada seção de
+    // texto tem um tempo mínimo na tela (pelo número de palavras), e as
+    // alternativas de uma pergunta só liberam quando o texto entre ela e a
+    // pergunta anterior foi "lido". O relógio só corre com a aba visível,
+    // pra UMA seção de cada vez (a mais de cima ainda não lida que está bem
+    // à vista) — rolar rápido não acumula nada. O que foi lido fica salvo
+    // (recarregar não obriga a reler). Professor e revisão: sem trava.
+    const MS_POR_PALAVRA = 180, MS_MIN = 3000, MS_MAX = 20000;
+    let lidas = new Set(lerJson(LIDAS_KEY, []));
+    const tempoLido = {};
+    const precisaMs = {};
+    const leituraAtiva = () => !isProfessor && !revisao;
+    function msDe(j) {
+      if (precisaMs[j] == null) {
+        const d = document.createElement('div');
+        d.innerHTML = (etapas[j].titulo || '') + ' ' + (etapas[j].html || '');
+        const palavras = (d.textContent.match(/\S+/g) || []).length;
+        precisaMs[j] = Math.max(MS_MIN, Math.min(MS_MAX, palavras * MS_POR_PALAVRA));
       }
-      mostrar();
+      return precisaMs[j];
+    }
+    // Seções de texto entre a pergunta anterior e a pergunta q.
+    function textoAntes(q) {
+      const r = [];
+      for (let j = q - 1; j >= 0 && etapas[j].tipo !== 'pergunta'; j--) r.unshift(j);
+      return r;
+    }
+    function faltaLerAntes(q) { return leituraAtiva() ? textoAntes(q).filter(j => !lidas.has(j)) : []; }
+    function pctLeitura(q) {
+      const js = textoAntes(q);
+      const total = js.reduce((s, j) => s + msDe(j), 0);
+      const feito = js.reduce((s, j) => s + (lidas.has(j) ? msDe(j) : Math.min(tempoLido[j] || 0, msDe(j))), 0);
+      return total ? Math.round((feito / total) * 100) : 100;
+    }
+    function classeLeitura(i) { return leituraAtiva() && !lidas.has(i) ? ' am-a-ler' : ''; }
+
+    // Seções bem à vista agora: metade dela na tela, ou ocupando 40% da tela.
+    const aVista = new Set();
+    const leitor = 'IntersectionObserver' in window
+      ? new IntersectionObserver(entradas => {
+          entradas.forEach(en => {
+            const j = parseInt(en.target.dataset.etapa, 10);
+            const alturaTela = (document.getElementById('palco') || {}).clientHeight || innerHeight;
+            const bem = en.isIntersecting && (en.intersectionRatio >= 0.5 || en.intersectionRect.height >= alturaTela * 0.4);
+            if (bem) aVista.add(j); else aVista.delete(j);
+          });
+        }, { root: document.getElementById('palco'), threshold: [0, 0.25, 0.5, 0.75, 1] })
+      : null;
+
+    const PASSO = 250;
+    setInterval(() => {
+      if (!leituraAtiva() || document.hidden) return;
+      const j = [...aVista].filter(x => !lidas.has(x)).sort((a, b) => a - b)[0];
+      if (j === undefined) return;
+      tempoLido[j] = (tempoLido[j] || 0) + PASSO;
+      if (tempoLido[j] >= msDe(j)) {
+        lidas.add(j);
+        try { localStorage.setItem(LIDAS_KEY, JSON.stringify([...lidas])); } catch (e) {}
+        const sec = stepWrap.querySelector(`[data-etapa="${j}"]:not(.am-pergunta)`);
+        if (sec) sec.classList.remove('am-a-ler');
+      }
+      atualizarTravasLeitura();
+    }, PASSO);
+
+    function atualizarTravasLeitura() {
+      stepWrap.querySelectorAll('.am-pergunta.am-espera-leitura').forEach(card => {
+        const q = parseInt(card.dataset.etapa, 10);
+        const fill = card.querySelector('.am-leitura-fill');
+        if (fill) fill.style.width = pctLeitura(q) + '%';
+        if (faltaLerAntes(q).length) return;
+        card.classList.remove('am-espera-leitura');
+        const aviso = card.querySelector('.am-aviso-leitura');
+        if (aviso) aviso.remove();
+        if (estado.respostas[q] === undefined) card.querySelectorAll('.am-opcao').forEach(b => { b.disabled = false; });
+      });
+    }
+
+    // "Ir para o que falta ler": rola até a primeira seção ainda não lida.
+    stepWrap.addEventListener('click', ev => {
+      const btn = ev.target.closest('.am-ir-ler');
+      if (!btn) return;
+      const q = parseInt(btn.closest('.am-pergunta').dataset.etapa, 10);
+      const j = faltaLerAntes(q)[0];
+      const sec = j !== undefined && stepWrap.querySelector(`[data-etapa="${j}"]:not(.am-pergunta)`);
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Rolou rápido demais com texto ainda por ler: aviso curto.
+    (function () {
+      const palco = document.getElementById('palco');
+      let amostras = [], ultY = palco.scrollTop, ultAviso = -Infinity;
+      const aviso = document.createElement('div');
+      aviso.className = 'am-devagar';
+      aviso.setAttribute('role', 'status');
+      aviso.textContent = '🐢 Calma! O texto só conta como lido quando fica um tempinho na tela.';
+      document.body.appendChild(aviso);
+      palco.addEventListener('scroll', () => {
+        // Velocidade = distância rolada nos últimos 400 ms (soma dos saltos
+        // entre um evento e outro). Mais de ~480 px nesse tempo = pulando.
+        const agora = performance.now();
+        amostras.push([agora, Math.abs(palco.scrollTop - ultY)]);
+        ultY = palco.scrollTop;
+        amostras = amostras.filter(([t]) => agora - t <= 400);
+        const vel = amostras.reduce((soma, [, d]) => soma + d, 0) / 400;
+        if (!leituraAtiva() || vel < 1.2 || agora - ultAviso < 6000) return;
+        if (!stepWrap.querySelector('.am-a-ler')) return;
+        ultAviso = agora;
+        aviso.classList.add('am-mostrar');
+        setTimeout(() => aviso.classList.remove('am-mostrar'), 2600);
+      }, { passive: true });
+    })();
+
+    // Efeito de rolagem: cada bloco da página (capa, seção, pergunta, aviso,
+    // resultado) entra invisível e aparece (opacidade + deslize, no CSS
+    // .am-visivel) quando chega na área visível do #palco. Só CSS + um
+    // IntersectionObserver: leve, sem biblioteca. Sem suporte → tudo à mostra.
+    const palcoEl = document.getElementById('palco');
+    const revelador = 'IntersectionObserver' in window
+      ? new IntersectionObserver(entradas => {
+          entradas.forEach(en => {
+            if (!en.isIntersecting) return;
+            en.target.classList.add('am-visivel');
+            revelador.unobserve(en.target);
+          });
+        }, { root: palcoEl, rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
+      : null;
+    function observarNovos() {
+      stepWrap.querySelectorAll(':scope > :not([data-am-obs])').forEach(el => {
+        el.setAttribute('data-am-obs', '');
+        if (revelador) revelador.observe(el); else el.classList.add('am-visivel');
+        if (leitor && el.matches('[data-etapa]:not(.am-pergunta)')) leitor.observe(el);
+      });
+    }
+
+    // Acrescenta as etapas a partir de `ini` até a próxima pergunta sem
+    // resposta (inclusive) ou até o fim — aí entra o resultado.
+    function acrescentar(ini) {
+      let h = '';
+      let i = ini;
+      for (; i < TOTAL; i++) {
+        if (chamadasFinais.includes(i)) continue;
+        h += etapaHtml(i);
+        if (travaEm(i)) break;
+      }
+      const chegouAoFim = i >= TOTAL;
+      if (!chegouAoFim) h += `<div class="ab-cartao am-trava">🔒 Responda a pergunta acima para continuar a leitura.</div>`;
+      stepWrap.insertAdjacentHTML('beforeend', h);
+      if (chegouAoFim) renderFim();
+      observarNovos();
+    }
+
+    function render() {
+      if (leitor) { leitor.disconnect(); aVista.clear(); }
+      stepWrap.innerHTML = '';
+      atualizarTopo();
+      acrescentar(0);
     }
 
     // No erro: não marca a certa, não escreve a resposta, não mostra o "Por quê".
     function feedbackHtml(e, acertou, jaRespondida) {
       if (acertou) return `<div class="am-feedback am-ok">✅ ${jaRespondida ? 'Você acertou esta pergunta.' : 'Correto!'} ${e.porque}</div>`;
-      return `<div class="am-feedback am-erro">❌ ${jaRespondida ? 'Você errou esta pergunta.' : 'Não foi dessa vez.'} Siga para a próxima.</div>`;
+      return `<div class="am-feedback am-erro">❌ ${jaRespondida ? 'Você errou esta pergunta.' : 'Não foi dessa vez.'} Siga em frente.</div>`;
     }
 
-    function responder(e, i, btn) {
-      if (estado.respostas[i] !== undefined) return;
+    stepWrap.addEventListener('click', ev => {
+      const btn = ev.target.closest('.am-opcao');
+      if (!btn || btn.disabled) return;
+      const cartao = btn.closest('.am-pergunta');
+      const i = parseInt(cartao.dataset.etapa, 10);
+      const e = etapas[i];
+      if (estado.respostas[i] !== undefined || revisao) return;
       const acertou = parseInt(btn.dataset.orig, 10) === e.certa;
       estado.respostas[i] = acertou ? 1 : 0;
       estado.lastStepIndex = Math.max(estado.lastStepIndex || 0, i);
       salvar();
       reportar(`${tituloAula} — Pergunta ${perguntas.indexOf(i) + 1}/${perguntas.length} (respondida)`);
-      stepWrap.querySelectorAll('.am-opcao').forEach(b => { b.disabled = true; });
+      cartao.querySelectorAll('.am-opcao').forEach(b => { b.disabled = true; });
       btn.classList.add(acertou ? 'am-certa' : 'am-errada');
-      document.getElementById('amFeedback').innerHTML = feedbackHtml(e, acertou, false);
-      const navEl = stepWrap.querySelector('.ab-nav');
-      const rotuloFim = i === TOTAL - 1 ? 'Concluir →' : '';
-      navEl.outerHTML = nav(i > 0, true, rotuloFim);
-      const back = document.getElementById('btnBack');
-      if (back) back.addEventListener('click', () => irPara(atual - 1));
-      document.getElementById('btnNext').addEventListener('click', () => irPara(atual + 1));
-    }
+      cartao.querySelector('.am-feedback-wrap').innerHTML = feedbackHtml(e, acertou, false);
+      atualizarTopo();
+      // Libera o texto seguinte (só se esta era a pergunta que travava a leitura).
+      const trava = stepWrap.querySelector('.am-trava');
+      if (trava && cartao.nextElementSibling === trava) {
+        trava.remove();
+        acrescentar(i + 1);
+      }
+    });
 
     function renderFim() {
-      document.getElementById('progressFill').style.width = '100%';
-      document.getElementById('lblStepNum').textContent = TOTAL;
       const total = perguntas.length;
       const acertos = perguntas.filter(i => estado.respostas[i] === 1).length;
       const faltam = perguntas.filter(i => estado.respostas[i] === undefined).length;
       const pct = total ? Math.min(Math.round((acertos / total) * 100), 100) : 100;
+      let html;
 
-      // Professor pulou perguntas: só revisão, não grava nada.
       if (!revisao && faltam > 0) {
-        stepWrap.innerHTML = `
+        // Professor leu sem responder tudo: só revisão, não grava nada.
+        html = `
           <div class="ab-cartao am-fim">
             <div class="am-trofeu">🧑‍🏫</div>
             <h2>Fim da aula (revisão)</h2>
             <p>Faltaram ${faltam} pergunta(s) sem resposta — nada foi registrado.</p>
-          </div>
-          ${nav(true, false)}`;
-        mostrar();
-        return;
-      }
-
-      if (!revisao) {
-        estado.lastStepIndex = TOTAL;
-        estado.completed = pct >= 80;
-        salvar();
-        reportar(`${tituloAula} — ${estado.completed ? 'Concluída' : 'Não concluída'} (${acertos}/${total})`);
-        if (estado.completed) revisao = true;
-      }
-
-      if (estado.completed) {
-        stepWrap.innerHTML = `
-          <div class="ab-cartao am-fim ab-concluida">
-            <div class="am-trofeu">🏆</div>
-            <h2>Aula concluída!</h2>
-            <div class="am-placar">Você acertou ${acertos} de ${total} perguntas (${pct}%).</div>
-            <p>Agora volte à trilha e abra o módulo de prática.</p>
-            <div class="am-fim-botoes"><button class="btn btn-secondary" id="btnRever">📖 Rever a aula</button></div>
           </div>`;
-        mostrar();
-        document.getElementById('btnRever').addEventListener('click', () => { direcao = -1; atual = 0; render(); });
-        return;
+      } else {
+        if (!revisao) {
+          estado.lastStepIndex = TOTAL;
+          estado.completed = pct >= 80;
+          salvar();
+          reportar(`${tituloAula} — ${estado.completed ? 'Concluída' : 'Não concluída'} (${acertos}/${total})`);
+          if (estado.completed) revisao = true;
+        }
+        html = estado.completed
+          ? `<div class="ab-cartao am-fim ab-concluida">
+              <div class="am-trofeu">🏆</div>
+              <h2>Aula concluída!</h2>
+              <div class="am-placar">Você acertou ${acertos} de ${total} perguntas (${pct}%).</div>
+              ${chamadasFinais.length
+                ? chamadasFinais.map(j => `<div class="am-proximo"><h3>${etapas[j].titulo}</h3><div class="ab-conteudo">${etapas[j].html}</div></div>`).join('')
+                : '<p>Agora volte à trilha e abra o módulo de prática.</p>'}
+              <div class="am-fim-botoes"><button class="btn btn-secondary" id="btnTopo">⬆ Voltar ao início</button></div>
+            </div>`
+          : `<div class="ab-cartao am-fim">
+              <div class="am-trofeu">📚</div>
+              <h2>Quase lá!</h2>
+              <p>Você acertou ${acertos} de ${total} perguntas (${pct}%) — é preciso pelo menos 80% de acerto para concluir esta aula.</p>
+              <div class="am-fim-botoes"><button class="btn" id="btnRestart">🔁 Tentar novamente</button></div>
+            </div>`;
       }
-
-      stepWrap.innerHTML = `
-        <div class="ab-cartao am-fim">
-          <div class="am-trofeu">📚</div>
-          <h2>Quase lá!</h2>
-          <p>Você acertou ${acertos} de ${total} perguntas (${pct}%) — é preciso pelo menos 80% de acerto para concluir esta aula.</p>
-          <div class="am-fim-botoes"><button class="btn" id="btnRestart">🔁 Tentar novamente</button></div>
-        </div>`;
-      mostrar();
-      document.getElementById('btnRestart').addEventListener('click', () => {
+      stepWrap.insertAdjacentHTML('beforeend', html);
+      const topo = document.getElementById('btnTopo');
+      if (topo) topo.addEventListener('click', () => document.getElementById('palco').scrollTo({ top: 0, behavior: 'smooth' }));
+      const restart = document.getElementById('btnRestart');
+      if (restart) restart.addEventListener('click', () => {
         estado = estadoVazio();
         ordens = {};
+        lidas = new Set();
+        Object.keys(tempoLido).forEach(k => delete tempoLido[k]);
+        try { localStorage.setItem(LIDAS_KEY, '[]'); } catch (e) {}
         try { localStorage.setItem(ORDEM_KEY, '{}'); } catch (e) {}
         salvar();
-        direcao = -1;
-        atual = 0;
         render();
+        document.getElementById('palco').scrollTop = 0;
       });
     }
 
@@ -401,7 +522,6 @@ window.AulaMD = (function () {
 
     // ---------- ▶ Apresentação (só professor) ----------
     let presenter = null, presenterRoot = null;
-    const apresentando = () => presenterRoot && !presenterRoot.hidden;
     async function apresentar() {
       if (!presenter) {
         const base = MEU_SRC || location.href;
@@ -423,14 +543,7 @@ window.AulaMD = (function () {
       if (capacidade && deck.slides[0]) {
         deck.slides[0].html += `<p class="sm-anim sm-capacidade" style="--d:9"><strong>Capacidade:</strong> ${esc(capacidade)}</p>`;
       }
-      presenter.abrir(deck, atual < TOTAL ? atual : 0);
-    }
-
-    if (window.AulaBase) {
-      window.AulaBase.teclado({
-        proximo: () => { if (apresentando()) return; const b = document.getElementById('btnNext'); if (b) b.click(); },
-        anterior: () => { if (apresentando()) return; const b = document.getElementById('btnBack'); if (b) b.click(); },
-      });
+      presenter.abrir(deck, 0);
     }
 
     (async function () {
@@ -440,11 +553,17 @@ window.AulaMD = (function () {
       const btn = document.getElementById('btnApresentar');
       btn.hidden = false;
       btn.addEventListener('click', apresentar);
-      // Libera o "Próximo" da pergunta que já estava na tela.
-      if (atual < TOTAL && etapas[atual].tipo === 'pergunta' && estado.respostas[atual] === undefined) render();
+      // Professor vê a página inteira (sem trava nas perguntas).
+      render();
     })();
 
     render();
+    // Voltando a uma aula em andamento: rola até a pergunta que falta.
+    if (!revisao) {
+      const pendente = stepWrap.querySelector('.am-trava');
+      const cartao = pendente && pendente.previousElementSibling;
+      if (cartao && respondidas() > 0) cartao.scrollIntoView({ block: 'center' });
+    }
   }
 
   return { iniciar };

@@ -1,0 +1,89 @@
+/* Práticas de código do padrão novo (shared/pratica-codigo.js). Carregar
+   DEPOIS de aula-md.css: aproveita os cartões, a fonte única e a escala de
+   tamanhos da teoria (.am-app .am-leitura) e só acrescenta as abas, o
+   editor, o console e as mensagens. Cores só por variável (Personalização e
+   tema claro valem). */
+
+/* ---------- Abas (Início · Problema 1..N · Fim) ---------- */
+.pc-abas{
+  display:flex; gap:8px; justify-content:center; flex-shrink:0; overflow-x:auto;
+  padding:10px 16px; border-bottom:1px solid var(--line);
+  background:color-mix(in srgb, var(--panel2) 70%, transparent);
+  scrollbar-width:none;
+}
+.pc-abas::-webkit-scrollbar{ display:none; }
+.pc-aba{
+  display:flex; align-items:center; gap:8px; flex-shrink:0; cursor:pointer;
+  font:inherit; font-family:var(--user-font, var(--ab-sans)); font-size:14px; font-weight:700;
+  padding:6px 14px 6px 6px; border-radius:999px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink-dim); transition:border-color .2s, color .2s, background .2s;
+}
+.pc-aba-sinal{
+  width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:13px; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--ink);
+}
+.pc-aba:not(:disabled):hover{ border-color:var(--green); color:var(--ink); }
+.pc-aba-atual{ border-color:var(--green); color:var(--ink); background:color-mix(in srgb, var(--green) 12%, var(--panel)); }
+.pc-aba-atual .pc-aba-sinal{ background:var(--ab-acento); color:var(--ab-sobre-acento); }
+.pc-aba-feita .pc-aba-sinal{ background:var(--ok); color:#fff; }
+.pc-aba:disabled{ cursor:not-allowed; opacity:.5; }
+@media (max-width:700px){
+  .pc-abas{ justify-content:flex-start; padding:8px 10px; }
+  .pc-aba{ padding:4px; }
+  .pc-aba .pc-aba-nome{ display:none; }          /* só o círculo no celular */
+  .pc-aba-atual{ padding-right:12px; }
+  .pc-aba-atual .pc-aba-nome{ display:inline; }  /* menos a aba aberta */
+}
+
+/* ---------- Cartão do problema ---------- */
+.pc-app .ab-nav button.btn:disabled{ cursor:not-allowed; }
+.pc-tarefa{
+  margin:1em 0; padding:.9em 1.1em; border-radius:12px;
+  background:color-mix(in srgb, var(--green) 7%, transparent);
+  border:1px solid color-mix(in srgb, var(--green) 28%, transparent); border-left:4px solid var(--green);
+}
+.pc-tarefa > span, .pc-dados > span{
+  display:block; font-size:.75em; font-weight:800; letter-spacing:1.2px; text-transform:uppercase;
+  color:var(--ab-acento); margin-bottom:.4em;
+}
+.pc-dados{ margin:0 0 1em; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.pc-dados > span{ width:100%; margin:0; }
+.pc-dados code{
+  font-family:var(--ab-mono); font-size:.9em; color:var(--ab-acento); padding:2px 9px; border-radius:6px;
+  background:color-mix(in srgb, var(--green) 10%, transparent); border:1px solid color-mix(in srgb, var(--green) 25%, transparent);
+}
+
+/* Editor: mesma "janela" dos blocos de código da teoria. */
+.pc-editor{ border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--panel2); }
+.pc-editor:focus-within{ border-color:var(--green); }
+.pc-editor-barra{ display:flex; align-items:center; gap:10px; padding:7px 12px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--ink) 4%, transparent); }
+.pc-editor-nome{ font-size:.75em; color:var(--ink-dim); }
+.pc-codigo{
+  display:block; width:100%; min-height:9.5em; resize:vertical; border:0; outline:0; margin:0;
+  padding:14px 16px; background:transparent; color:var(--ink); tab-size:2;
+  font-family:var(--ab-mono); font-size:.9em; line-height:1.55; white-space:pre; overflow:auto;
+}
+.pc-acoes{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:1em 0; }
+.pc-atalho{ font-size:.8em; color:var(--ink-dim); margin-left:auto; }
+.pc-dica{
+  margin:0 0 1em; padding:.8em 1.1em; border-radius:12px;
+  background:color-mix(in srgb, var(--yellow) 8%, transparent); border:1px solid color-mix(in srgb, var(--yellow) 30%, transparent);
+}
+.pc-dica[hidden], .pc-msg[hidden]{ display:none; }
+
+/* Console (saída do código). */
+.pc-console{ border-radius:12px; overflow:hidden; border:1px solid var(--line); background:color-mix(in srgb, #000 30%, var(--panel2)); }
+.pc-console-barra{ padding:6px 12px; font-size:.75em; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--ink-dim); border-bottom:1px solid var(--line); }
+.pc-saida{ margin:0; padding:12px 16px; min-height:2.6em; font-family:var(--ab-mono); font-size:.9em; line-height:1.55; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+.pc-saida-erro{ color:var(--blood-bright); }
+
+/* Resultado da conferência. */
+.pc-msg{ margin-top:1em; padding:.8em 1.1em; border-radius:12px; }
+.pc-msg.pc-erro{ border:1px solid var(--blood-bright); background:color-mix(in srgb, var(--blood-bright) 7%, transparent); }
+.pc-msg.pc-ok{ border:1px solid var(--ok); background:color-mix(in srgb, var(--ok) 9%, transparent); }
+.pc-resolvido h2{ color:var(--ok); }
+
+@media (max-width:700px){
+  .pc-atalho{ display:none; }
+  .pc-acoes .btn{ flex:1 1 auto; }
+}

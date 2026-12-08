@@ -28,7 +28,7 @@ Jogos Digitais (`turmas/jogos/`) e Desenvolvimento de Sistemas
 | | Padrão antigo (não usar em trilha nova) | Padrão novo |
 |---|---|---|
 | Teoria | Um `*-teoria.html` inteiro por aula, com CSS próprio e `STEPS = [{ story, question }]` | Um arquivo **`.md`** com o conteúdo + uma casca HTML mínima que carrega o motor compartilhado |
-| Visual da teoria | Cada arquivo com seu CSS (~110 linhas repetidas) | Visual de slides compartilhado: palco, transições, entrada animada, perguntas em cartões |
+| Visual da teoria | Cada arquivo com seu CSS (~110 linhas repetidas) | **Página corrida** compartilhada (desde 08/12/2026): cada slide do `.md` vira uma seção, uma embaixo da outra, com rolagem; perguntas em cartões no meio do texto |
 | Apresentação do professor | Botão "Gerar Slides" baixa um `.pptx` | Botão **▶ Apresentação**: o próprio `.md` vira slides interativos em tela cheia, no navegador |
 | Prática | Tela própria por tipo | Mesma lógica de hoje, com o **visual base compartilhado** (`shared/aula-base.css`) |
 
@@ -269,10 +269,38 @@ Igual ao de hoje (ver `README.md`, "Hierarquia Matéria → Trilha → Módulo")
 - **Sem "responder até acertar":** pergunta já respondida não volta a
   aparecer ao recarregar a página.
 - Alternativas embaralhadas para cada aluno.
+- **Página corrida:** o texto que vem depois de uma pergunta sem resposta só
+  aparece quando ela é respondida (o aluno lê → responde → continua). O
+  resultado aparece no fim da página. Professor e quem já concluiu veem a
+  página inteira. Os separadores `---` do `.md` continuam valendo: na
+  página viram seções, e na ▶ Apresentação do professor viram slides.
+- **Tempo mínimo de leitura** (contra quem rola direto e chuta): cada seção
+  de texto precisa ficar um tempo na tela (180 ms por palavra, entre 3 e
+  20 s), contado só com a aba visível e para uma seção de cada vez. As
+  alternativas de uma pergunta só liberam depois que o texto entre ela e a
+  pergunta anterior foi lido; o cartão mostra a barra de leitura e o botão
+  "Ir para o que falta ler". Rolar rápido (mais de ~480 px em 0,4 s) mostra
+  o aviso "🐢 Calma!". O que já foi lido fica salvo no navegador
+  (`<activityLocation>_lidas_<usuário>`). Professor e revisão: sem trava.
 
 ---
 
 ## 8. Prática: visual base
+
+> **Prática = problemas, não perguntas** (desde 08/12/2026). A prática não
+> tem múltipla escolha: cada etapa é um **problema** resolvido com código
+> e/ou com uma escolha técnica feita no próprio código (ex.: `let` ×
+> `const`). Para prática de JavaScript, use o motor
+> **`shared/pratica-codigo.js`** (+ `pratica-codigo.css`, carregado depois
+> de `aula-md.css`): a página só declara os `problemas` (contexto, tarefa,
+> código inicial, `testes` com as variáveis que "já existem", `ler`,
+> `verificar`, `dica` e `solution`) e chama `PraticaCodigo.iniciar`.
+> Visual igual ao da teoria (cartões, uma fonte, uma escala de tamanhos),
+> mas em **abas** (Início · Problema 1..N · Fim) com "← Voltar"/"Próximo →";
+> a aba seguinte só abre com o problema atual resolvido. O código roda no
+> navegador em modo estrito, com o console capturado e os erros comuns
+> traduzidos; teste com mais de um conjunto de dados quando o aluno puder
+> "escrever a resposta direto". Exemplo: `turmas/jogos/atividades/exemplo-variaveis-pratica.html`.
 
 - A **lógica** segue os motores de hoje (ex.: `shared/js-challenge-engine.js`,
   `CHALLENGES` com `tests`, dicas que dão o norte e não a resposta — ver

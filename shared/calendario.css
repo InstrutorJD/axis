@@ -1,0 +1,60 @@
+/* Calendário do portal (botão 📅 na barra de abas, shared/calendario.js).
+   Caixa pequena, por cima do portal, com a mesma base do .pf-alert-box.
+   As cores dos tipos de evento são fixas (não mudam com o tema) e sempre
+   vêm junto de um ícone, pra não depender só da cor. */
+.cal-box{
+  max-width:420px; border-color:var(--line); padding:16px 16px 14px;
+  max-height:calc(100vh - 40px); overflow-y:auto;
+}
+.cal-topo{ display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.cal-titulo{ flex:1; margin:0; font-size:15px; text-align:center; color:var(--ink); }
+.cal-nav, .cal-hoje, .cal-fechar{
+  background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+  border-radius:var(--radius-sm, 6px); cursor:pointer; font:inherit; font-size:13px;
+  min-width:32px; height:32px; padding:0 8px;
+}
+.cal-nav:hover, .cal-hoje:hover, .cal-fechar:hover{ border-color:var(--ink-dim); }
+.cal-nav:focus-visible, .cal-hoje:focus-visible, .cal-fechar:focus-visible, .cal-dia:focus-visible{
+  outline:2px solid var(--green); outline-offset:1px;
+}
+
+.cal-grade{ display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; }
+.cal-semana{ font-size:10px; color:var(--ink-dim); text-align:center; padding:2px 0 4px; text-transform:uppercase; }
+.cal-dia{
+  position:relative; aspect-ratio:1 / 1; min-height:36px;
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px;
+  padding:4px 2px 2px; border:1px solid transparent; border-radius:6px;
+  background:transparent; color:var(--ink); font:inherit; font-size:12px; cursor:pointer;
+}
+.cal-dia:hover{ border-color:var(--line); }
+.cal-dia.cal-fora{ visibility:hidden; }
+.cal-dia.cal-fds .cal-num{ color:var(--ink-dim); }
+.cal-dia.cal-hoje-dia{ border-color:var(--green); }
+.cal-dia.cal-hoje-dia .cal-num{ font-weight:800; color:var(--green); }
+.cal-dia.cal-sel{ border-color:var(--ink); }
+/* Dia com evento: fundo na cor do tipo mais importante do dia. */
+.cal-dia.cal-tem{ background:color-mix(in srgb, var(--cal-cor) 26%, transparent); }
+.cal-dia.cal-tem .cal-num{ color:var(--ink); font-weight:700; }
+.cal-icones{ font-size:10px; line-height:1; letter-spacing:-1px; }
+
+.cal-lista{ margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+.cal-lista[hidden]{ display:none; }
+.cal-lista-titulo{ font-size:11px; color:var(--ink-dim); margin:0 0 8px; text-transform:uppercase; letter-spacing:.5px; }
+.cal-evento{
+  display:flex; align-items:flex-start; gap:8px; padding:6px 8px; margin-bottom:6px;
+  border-left:4px solid var(--cal-cor); border-radius:4px;
+  background:color-mix(in srgb, var(--cal-cor) 12%, transparent);
+}
+.cal-evento-icone{ font-size:16px; line-height:1.2; }
+.cal-evento-texto{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+.cal-evento-texto b{ font-size:13px; color:var(--ink); }
+.cal-evento-texto small{ font-size:11px; color:var(--ink-dim); }
+.cal-vazio{ font-size:12px; color:var(--ink-dim); margin:0 0 6px; }
+.cal-ir{
+  background:none; border:none; padding:0; color:var(--green); cursor:pointer;
+  font:inherit; font-size:12px; text-decoration:underline;
+}
+
+.cal-legenda{ display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
+.cal-leg{ display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--ink); }
+.cal-leg::before{ content:''; width:10px; height:10px; border-radius:3px; background:var(--cal-cor); }

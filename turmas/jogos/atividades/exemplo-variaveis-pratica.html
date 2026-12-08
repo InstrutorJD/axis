@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Variáveis no jogo — Prática</title>
+<!-- MATÉRIA FICTÍCIA, só para demonstração (docs/padrao-trilhas.md).
+     Prática de código: o aluno resolve problemas escrevendo JavaScript
+     (motor shared/pratica-codigo.js, em abas). Progresso = lista de ids
+     resolvidos (progressTotal no config.js = número de problemas). -->
+<link rel="stylesheet" href="../../../shared/aula-md.css">
+<link rel="stylesheet" href="../../../shared/pratica-codigo.css">
+<script>
+  window.ACTIVITY_LOCATION = 'exemplo_variaveis_pratica';
+</script>
+<script src="../../../shared/supabase-config.js"></script>
+<script src="../../../shared/session.js"></script>
+<script src="../../../shared/vendor/supabase.js"></script>
+<script src="../../../shared/clipboard-guard.js"></script>
+<script src="../../../shared/activity-tracker.js"></script>
+<script src="../../../shared/progress-sync.js"></script>
+<script src="../../../shared/gabarito-generator.js"></script>
+<script src="../../../shared/aula-base.js"></script>
+<script src="../../../shared/pratica-codigo.js"></script>
+</head>
+<body>
+<script>
+  // Conta as linhas que tiram 1 de vidas: "vidas = vidas - 1", "vidas -= 1" ou "vidas--".
+  const tiraUmaVida = c => (c.match(/\bvidas\s*(=\s*vidas\s*-\s*1\b|-=\s*1\b|--)/g) || []).length;
+  const boasVindas = d => `Jogador ${d.nome} chegou na fase ${d.fase}`;
+
+  PraticaCodigo.iniciar({
+    activityLocation: 'exemplo_variaveis_pratica',
+    titulo: 'Variáveis no jogo',
+    subtitulo: 'Prática · Trilha Variáveis em JavaScript · Matéria Exemplo · Turma Jogos',
+    abertura: {
+      titulo: 'Programando o seu jogo',
+      html: `
+        <p>Você vai resolver <b>3 problemas</b> de um jogo de plataforma escrevendo código JavaScript.</p>
+        <ol>
+          <li>Leia a situação e a tarefa</li>
+          <li>Escreva o código no editor</li>
+          <li>Clique em <b>▶ Executar</b>: o portal roda o seu código e confere</li>
+        </ol>
+        <blockquote>Errou? A mensagem mostra o que ajustar. Você pode tentar quantas vezes quiser.</blockquote>`,
+    },
+    fechamento: {
+      titulo: 'Prática concluída!',
+      html: `<p>Você criou variáveis, mudou valores, montou mensagens e escolheu entre <code>let</code> e <code>const</code>. É assim que um jogo guarda vidas, pontos e posições.</p>`,
+    },
+    problemas: [
+      {
+        id: 'vidas',
+        titulo: 'Perdendo vidas',
+        contexto: `<p>No seu jogo, o jogador começa com <b>3 vidas</b>. Na fase 1 ele bate em <b>2 inimigos</b>, e cada batida tira <b>1 vida</b>.</p>`,
+        tarefa: `<ol>
+          <li>Crie a variável <code>vidas</code> com o valor inicial do jogador</li>
+          <li>Escreva <b>uma linha para cada batida</b>, tirando 1 de <code>vidas</code></li>
+          <li>Mostre <code>vidas</code> no console</li>
+        </ol>`,
+        inicial: '// Escreva o seu código aqui\n',
+        ler: ['vidas'],
+        verificar({ resultados: [r], codigo }) {
+          if (!/\blet\s+vidas\s*=\s*3\b/.test(codigo)) return 'Comece criando a variável vidas com let e o valor com que o jogador começa.';
+          if (tiraUmaVida(codigo) < 2) return 'Cada batida tira 1 vida: escreva uma linha que diminui vidas para cada inimigo.';
+          if (r.vars.vidas !== 1) return 'Confira o valor final de vidas: faça a conta linha por linha.';
+          if (!r.saida.includes('1')) return 'Falta mostrar o valor de vidas no console.';
+          return null;
+        },
+        dica: 'Para mudar o valor, use o nome da variável, o = e uma conta com o valor que ela já tem.',
+        solution: 'let vidas = 3;\nvidas = vidas - 1;\nvidas = vidas - 1;\nconsole.log(vidas);',
+      },
+      {
+        id: 'mensagem',
+        titulo: 'Mensagem de boas-vindas',
+        contexto: `<p>A tela de boas-vindas mostra o nome do jogador e a fase em que ele está. O jogo já criou as variáveis <code>nome</code> e <code>fase</code>.</p>`,
+        tarefa: `<p>Escreva <b>uma linha</b> que mostre no console, para o jogador Leo na fase 3:</p>
+          <p><code>Jogador Leo chegou na fase 3</code></p>
+          <p>Seu código também vai ser testado com <b>outro jogador</b>, então use as variáveis.</p>`,
+        inicial: '// As variáveis nome e fase já existem.\n',
+        testes: [{ dados: { nome: 'Leo', fase: 3 } }, { dados: { nome: 'Bia', fase: 7 } }],
+        verificar({ resultados }) {
+          const [r1, r2] = resultados;
+          const t1 = { nome: 'Leo', fase: 3 }, t2 = { nome: 'Bia', fase: 7 };
+          const s1 = r1.saida[r1.saida.length - 1];
+          if (s1 === undefined) return 'Nada apareceu no console. Use console.log(...) com a mensagem.';
+          if (s1 !== boasVindas(t1)) {
+            if (s1.replace(/\s+/g, '') === boasVindas(t1).replace(/\s+/g, '')) return 'Quase! Confira os espaços: eles precisam estar dentro das aspas.';
+            return `Apareceu "${s1}", mas a tela precisa mostrar "${boasVindas(t1)}".`;
+          }
+          if (r2.saida[r2.saida.length - 1] !== boasVindas(t2)) return 'Funcionou com o Leo, mas não com outro jogador: use as variáveis nome e fase em vez de escrever o nome e o número.';
+          return null;
+        },
+        dica: 'Junte os pedaços com +: um texto entre aspas, depois a variável, depois outro texto...',
+        solution: 'console.log("Jogador " + nome + " chegou na fase " + fase);',
+      },
+      {
+        id: 'configurar',
+        titulo: 'Configurando a fase',
+        contexto: `<p>Antes de a fase começar, o jogo guarda duas informações:</p>
+          <ul>
+            <li>a <b>largura da tela</b>, <b>800</b>, que nunca muda durante o jogo</li>
+            <li>a <b>posição x</b> do jogador, que começa em <b>0</b> e muda quando ele anda</li>
+          </ul>`,
+        tarefa: `<ol>
+          <li>Crie <code>LARGURA_TELA</code> e <code>posicaoX</code>, escolhendo entre <code>let</code> e <code>const</code> para cada uma</li>
+          <li>O jogador anda <b>5</b> para a direita: mude o valor de <code>posicaoX</code></li>
+        </ol>`,
+        inicial: '// Crie as duas variáveis e mova o jogador\n',
+        ler: ['LARGURA_TELA', 'posicaoX'],
+        verificar({ resultados: [r], codigo }) {
+          if (!/\bLARGURA_TELA\s*=\s*800\b/.test(codigo)) return 'Crie a variável LARGURA_TELA com o valor 800.';
+          if (!/\bconst\s+LARGURA_TELA\b/.test(codigo)) return 'A largura da tela nunca muda no jogo. Qual palavra cria uma variável que não pode mudar?';
+          if (!/\bposicaoX\s*=\s*0\b/.test(codigo)) return 'Crie a variável posicaoX começando em 0.';
+          if (!/\blet\s+posicaoX\b/.test(codigo)) return 'posicaoX muda quando o jogador anda. Qual palavra cria uma variável que pode mudar?';
+          if (!/\bposicaoX\s*(=\s*posicaoX\s*\+\s*5\b|\+=\s*5\b)/.test(codigo)) return 'Mova o jogador mudando posicaoX depois de criada: some 5 ao valor que ela já tem.';
+          if (r.vars.posicaoX !== 5) return 'Confira o valor final de posicaoX: ele deveria ser 5.';
+          return null;
+        },
+        dica: 'Pense em cada valor: ele muda durante o jogo ou fica sempre igual?',
+        solution: 'const LARGURA_TELA = 800;\nlet posicaoX = 0;\nposicaoX = posicaoX + 5;',
+      },
+    ],
+  });
+</script>
+<script src="../../../shared/vlibras-widget.js"></script>
+</body>
+</html>

@@ -14,7 +14,41 @@ window.TURMA_CONFIG_JOGOS = {
   codigoTurma: '2º JD',
   // Rótulo da coluna "Nota 3" em Lançar Notas (shared/platform-core.js).
   nota3Label: 'Prova Final',
-  materias: [],
+  materias: [
+    {
+      // MATÉRIA FICTÍCIA, só para ver o layout de Teoria + Prática no
+      // portal. A capacidade NÃO é real (docs/padrao-trilhas.md: nunca
+      // inventar capacidade) — apagar esta matéria e os arquivos
+      // exemplo-variaveis-* antes de criar o conteúdo de verdade.
+      key: 'exemplo',
+      label: 'Matéria Exemplo',
+      icon: '🧪',
+      trilhas: [
+        {
+          key: 'exemplo-variaveis',
+          label: 'Variáveis em JavaScript',
+          desc: 'Criar variáveis com let e const, mudar o valor e juntar texto com número.',
+          capacidade: 'Capacidade fictícia (exemplo de demonstração)',
+          modules: [
+            {
+              key: 'teoria', title: 'Teoria — Variáveis em JavaScript',
+              desc: 'let e const, mudar o valor de uma variável e juntar texto com número.',
+              icon: '📖', src: 'atividades/exemplo-variaveis-teoria.html', telaCheia: true,
+              progressKey: 'exemplo_variaveis_teoria_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'pratica', title: 'Prática — Variáveis no jogo',
+              desc: 'Resolva três problemas do jogo escrevendo código: vidas, mensagem de boas-vindas e configuração da fase.',
+              icon: '🧩', src: 'atividades/exemplo-variaveis-pratica.html', telaCheia: true,
+              progressKey: 'exemplo_variaveis_pratica_progress_', progressTotal: 3,
+              requires: 'teoria', hasGabarito: true
+            }
+          ]
+        }
+      ]
+    }
+  ],
   // Insígnias da trilha "Curso de Jogos Digitais" (ver aba Perfil, só
   // aluno). Progressivas por % geral de conclusão (student_module_progress)
   // — minPct:0 é tratada à parte em platform-core.js (exige progresso real,

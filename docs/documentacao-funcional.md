@@ -35,7 +35,7 @@
 13. [Jogos da aba Jogos](#13-jogos-da-aba-jogos)
 14. [Jogos de sala sem login (QR Code)](#14-jogos-de-sala-sem-login-qr-code)
 15. [Arcade da Turma](#15-arcade-da-turma)
-16. [Ferramentas na barra do portal (GitHub)](#16-ferramentas-na-barra-do-portal)
+16. [Ferramentas na barra do portal (GitHub, Calendário)](#16-ferramentas-na-barra-do-portal)
 17. [Painel do Professor e ferramentas próprias](#17-painel-do-professor-e-ferramentas-próprias)
 18. [Criar Material (slides a partir de Markdown)](#18-criar-material-slides-a-partir-de-markdown)
 19. [Personalização e acessibilidade](#19-personalização-e-acessibilidade)
@@ -166,7 +166,7 @@ Regras gerais:
 
 ## 6. Portal da turma (aluno)
 
-Barra de abas: **Conteúdos**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. À direita: botões **GitHub**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
+Barra de abas: **Conteúdos**, **Jogos**, **Perfil** (ícone circular com avatar) e, para professor, **Gestão 🛠️**. Desde 08/12/2026 é um menu só de ícones redondos (`shared/menu-lateral.css`): coluna à esquerda no computador, barra embaixo da tela no celular. À direita: botões **📅 Calendário**, **GitHub**, **🕹️ Arcade** (só Jogos), barra de acessibilidade, e para o professor o atalho **🔑 Token**.
 
 ### 6.1 Aba Conteúdos
 - **Grade de matérias** (cards com ícone). Matéria sem trilha visível ganha selo **"Em breve"**.
@@ -422,6 +422,11 @@ Página estilo site de joguinhos com os jogos que os alunos de **Jogos Digitais*
 - Aluno cadastra link do **repositório** e do **GitHub Pages** (validação de formato, correção de `http`/sem protocolo).
 - Professor/substituto vê a lista "GitHub da turma" com "N de M cadastraram".
 
+
+### 16.2 Calendário escolar (📅)
+- Para todos. Caixa pequena com o mês, dias pintados por tipo (cor + ícone), legenda; os eventos só aparecem ao clicar num dia; mês vazio ganha atalho para o mês do próximo evento.
+- Eventos fixos em `shared/calendario-eventos.js` (escola toda, sem banco), gerados do calendário SEDUC-GO 2027.
+- Tipos: Feriado, Recesso (inclui férias), Prova, Conselho de classe, Início/fim de bimestre, Trabalho coletivo, Evento escolar.
 ---
 
 ## 17. Painel do Professor e ferramentas próprias

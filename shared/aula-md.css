@@ -84,6 +84,11 @@ body:has(.sm-presenter:not([hidden])) #btnGenGabaritoFloat{ display:none; }
 .am-placar{ font-size:1.3em; font-weight:800; color:var(--yellow); margin:14px 0; }
 .am-fim p{ color:var(--ink-dim); }
 .am-fim-botoes{ display:flex; justify-content:center; margin-top:14px; }
+/* "Hora da prática!" dentro do cartão de aula concluída. */
+.am-proximo{ margin:18px auto 0; max-width:560px; padding:14px 18px; border-radius:12px;
+  background:color-mix(in srgb, var(--green) 9%, transparent); border:1px solid color-mix(in srgb, var(--green) 30%, transparent); }
+.am-proximo h3{ margin:0 0 4px; font-size:1.1em; font-weight:800; color:var(--ab-acento); }
+.am-proximo .ab-conteudo{ color:var(--ink); }
 
 @media (max-width:700px){
   .am-opcoes{ grid-template-columns:1fr; }
@@ -92,28 +97,131 @@ body:has(.sm-presenter:not([hidden])) #btnGenGabaritoFloat{ display:none; }
   .am-btn-apresentar{ display:none; }
 }
 
-/* ---------- Tamanho que acompanha a tela ----------
-   A teoria é um cartão por etapa (um "slide"). Com letra fixa em 15px e
-   coluna de no máximo 1180px, no projetor/TV o cartão ficava pequeno, preso
-   no alto e com muito espaço vazio. Aqui a letra cresce com a tela (largura
-   e altura, de 15px num notebook até 26px numa tela grande; a escala da
-   Personalização continua valendo), a coluna fica mais larga e o cartão
-   vem pro meio da altura quando sobra espaço. Tudo dentro do cartão está em
-   em, então cresce junto; os tamanhos fixos em px viram em abaixo. */
-.am-app .ab-palco{ display:flex; flex-direction:column; }
-.am-app .ab-coluna{
-  width:100%; max-width:min(1560px, 100%); flex:1 0 auto; justify-content:center;
-  font-size:calc(clamp(15px, 0.5vw + 0.7vh + 3px, 26px) * var(--user-font-scale, 1));
+/* ---------- Página corrida (leitura com rolagem) ----------
+   Cada slide do .md vira um CARTÃO, um embaixo do outro: capa, seções de
+   texto, perguntas, avisos e resultado — tudo no mesmo cartão, com o mesmo
+   espaço entre eles. Coluna estreita o bastante para ler sem cansar. */
+.am-app .ab-coluna.am-leitura{
+  max-width:820px; gap:18px;
+  font-size:calc(17px * var(--user-font-scale, 1));
 }
-.am-app .ab-cartao{ padding:1.75em 2em; }
-.am-app .ab-cartao-etapa{ font-size:.73em; }
-.am-app .sm-code-lang{ font-size:.73em; }
-.am-app .sm-copy{ font-size:.77em; }
-.am-app .sm-code code, .am-app .ab-codigo code{ font-size:.87em; }
-.am-app .am-letra{ width:2em; height:2em; font-size:.87em; }
-.am-app .am-capacidade span{ font-size:.73em; }
-.am-app .ab-nav-dica{ font-size:.73em; }
-.am-app button.btn{ font-size:.87em; padding:.85em 1.7em; }
+.am-leitura .ab-cartao{ padding:1.6em 1.8em; margin:0; }
+.am-leitura .am-capa{ padding:2.2em 1.8em; }
+.am-leitura .ab-conteudo > *{ animation:none; }
+.am-leitura .ab-conteudo > :last-child{ margin-bottom:0; }
+.am-chamada{ text-align:center; }
+.am-chamada h2::after{ left:50%; transform:translateX(-50%); }
+.am-chamada .ab-conteudo{ color:var(--ink-dim); }
+.am-trava{ text-align:center; color:var(--ink-dim); border-style:dashed; box-shadow:none; background:transparent; }
+
+/* ---------- Uma fonte, uma escala de tamanhos ----------
+   Todo texto usa a MESMA fonte (a do aluno, na Personalização, ou a do
+   sistema) — títulos, rótulos e alternativas inclusive. A fonte de código
+   fica só para código. Tamanhos, sempre relativos à letra da coluna (17px
+   × escala da Personalização):
+     título da aula 1.9 · título de cartão 1.3 · texto 1 · rótulo 0.8 ·
+     código 0.9 (no bloco e no meio da frase). */
+.am-app, .am-app button,
+.am-leitura .am-capa h1, .am-leitura .ab-cartao h2,
+.am-leitura .ab-conteudo h3, .am-leitura .ab-conteudo h4,
+.am-app .ab-topo-etapa, .am-app .am-num, .am-app .sm-code-lang{
+  font-family:var(--user-font, var(--ab-sans));
+}
+.am-leitura .am-capa h1{ font-size:1.9em; line-height:1.2; margin:0 0 .4em; }
+.am-leitura .am-capa .ab-conteudo{ font-size:1em; }
+.am-leitura .ab-cartao h2{ font-size:1.3em; line-height:1.3; font-weight:800; margin:0 0 .8em; padding-bottom:.55em; }
+.am-leitura .ab-cartao h2::after{ height:3px; width:48px; }
+.am-leitura .ab-conteudo h3, .am-leitura .ab-conteudo h4{ font-size:1.05em; }
+.am-leitura .ab-conteudo, .am-leitura .am-opcao, .am-leitura .am-feedback,
+.am-leitura .am-aviso-leitura, .am-leitura .am-trava, .am-leitura .am-fim p{ font-size:1em; line-height:1.7; }
+.am-leitura .am-num{ font-size:.62em; font-weight:700; letter-spacing:.5px; }
+.am-app .ab-topo-titulo, .am-app .ab-topo-etapa{ font-size:12px; }
+.am-leitura .am-capacidade{ font-size:.9em; }
+.am-leitura .am-capacidade span, .am-leitura .sm-code-lang, .am-leitura .sm-copy{ font-size:.75em; }
+.am-leitura .am-ir-ler{ font-size:.85em; }
+.am-leitura .am-placar{ font-size:1.3em; }
+/* Código: mesma fonte e tamanho no bloco, no meio da frase e nas alternativas;
+   o bloco tem altura de linha própria (herdar a do texto deixava as linhas
+   espaçadas demais). */
+.am-leitura code, .am-leitura .sm-code code{ font-family:var(--ab-mono); font-size:.9em; }
+.am-leitura .sm-code pre{ line-height:1.55; }
+.am-leitura .sm-code code{ line-height:inherit; }
+.am-leitura .am-opcao code{ font-size:.9em; }
+.am-app .am-letra{ width:1.9em; height:1.9em; font-size:.85em; }
+
+/* ---------- Aparece conforme rola (aula-md.js: observarNovos) ----------
+   Cada bloco começa transparente e um pouco abaixo; ao entrar na tela ganha
+   .am-visivel e sobe acendendo. Os itens de dentro (parágrafos, listas,
+   código, alternativas) vêm em cascata, com um atraso pequeno entre eles. */
+.am-leitura > *{
+  opacity:0; transform:translateY(28px);
+  transition:opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1);
+}
+.am-leitura > .am-visivel{ opacity:1; transform:none; }
+.am-leitura > * .ab-conteudo > *,
+.am-leitura > * .am-opcao{
+  opacity:0; transform:translateY(14px); animation:none;
+  transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1);
+}
+.am-leitura > .am-visivel .ab-conteudo > *,
+.am-leitura > .am-visivel .am-opcao{ opacity:1; transform:none; }
+.am-leitura .ab-conteudo > :nth-child(2), .am-leitura .am-opcao:nth-child(1){ transition-delay:.12s; }
+.am-leitura .ab-conteudo > :nth-child(3), .am-leitura .am-opcao:nth-child(2){ transition-delay:.22s; }
+.am-leitura .ab-conteudo > :nth-child(4), .am-leitura .am-opcao:nth-child(3){ transition-delay:.32s; }
+.am-leitura .ab-conteudo > :nth-child(n+5), .am-leitura .am-opcao:nth-child(4){ transition-delay:.42s; }
+/* Alternativa já marcada (certa/errada) não espera a cascata. */
+.am-leitura .am-opcao.am-certa, .am-leitura .am-opcao.am-errada{ transition-delay:0s; }
+@media (prefers-reduced-motion: reduce){
+  .am-leitura > *, .am-leitura > * .ab-conteudo > *, .am-leitura > * .am-opcao{
+    opacity:1 !important; transform:none !important; transition:none !important;
+  }
+}
+
+/* ---------- Tempo mínimo de leitura (aula-md.js) ---------- */
+/* Seção ainda não lida: fio fino à esquerda; some quando conta como lida. */
+/* Cartão ainda não lido: faixa amarela à esquerda; some quando conta como lido. */
+.am-leitura .ab-cartao[data-etapa]{ border-left:4px solid var(--line); transition:border-color .6s; }
+.am-leitura .ab-cartao.am-a-ler{ border-left-color:color-mix(in srgb, var(--yellow) 70%, transparent); }
+.am-espera-leitura .am-opcao{ cursor:not-allowed; }
+.am-aviso-leitura{
+  margin-top:14px; padding:12px 16px; border-radius:12px; display:flex; flex-direction:column; gap:10px;
+  border:1px dashed color-mix(in srgb, var(--yellow) 55%, transparent);
+  background:color-mix(in srgb, var(--yellow) 7%, transparent);
+}
+.am-leitura-barra{ height:6px; border-radius:999px; background:var(--line); overflow:hidden; }
+.am-leitura-fill{ height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--yellow), var(--green)); transition:width .25s linear; }
+.am-ir-ler{
+  align-self:flex-start; font:inherit; font-size:.85em; font-weight:700; cursor:pointer; padding:6px 14px; border-radius:999px;
+  border:1px solid var(--line); background:transparent; color:var(--ink);
+}
+.am-ir-ler:hover{ border-color:var(--green); color:var(--ab-acento); }
+/* Aviso de rolagem rápida. */
+.am-devagar{
+  position:fixed; left:50%; bottom:22px; z-index:50; max-width:min(92vw, 460px);
+  transform:translate(-50%, 20px); opacity:0; pointer-events:none;
+  padding:10px 18px; border-radius:999px; font-weight:700; font-size:14px; text-align:center; font-family:var(--user-font, var(--ab-sans));
+  background:var(--panel); color:var(--ink); border:1px solid var(--yellow); box-shadow:0 8px 30px rgba(0,0,0,.35);
+  transition:opacity .3s, transform .3s;
+}
+.am-devagar.am-mostrar{ opacity:1; transform:translate(-50%, 0); }
 @media (max-width:700px){
-  .am-app .ab-cartao{ padding:1.2em 1.05em; }
+  .am-app .ab-coluna.am-leitura{ font-size:calc(16px * var(--user-font-scale, 1)); gap:14px; }
+  .am-leitura .ab-cartao{ padding:1.2em 1.1em; }
+  .am-leitura .am-capa h1{ font-size:1.6em; }
 }
+
+/* ---------- Barra de rolagem estilizada ----------
+   Fina, arredondada, na cor de destaque do tema (Personalização e tema
+   claro valem, porque é tudo variável). */
+/* Firefox (não tem ::-webkit-scrollbar). No Chrome, scrollbar-color
+   desligaria a barra arredondada abaixo, por isso fica só aqui. */
+@supports not selector(::-webkit-scrollbar){
+  .am-app .ab-palco{ scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--green) 55%, transparent) transparent; }
+}
+.am-app .ab-palco::-webkit-scrollbar{ width:10px; }
+.am-app .ab-palco::-webkit-scrollbar-track{ background:transparent; }
+.am-app .ab-palco::-webkit-scrollbar-thumb{
+  border-radius:999px; border:3px solid transparent; background-clip:padding-box;
+  background-color:color-mix(in srgb, var(--green) 45%, transparent);
+}
+.am-app .ab-palco::-webkit-scrollbar-thumb:hover{ background-color:var(--green); }

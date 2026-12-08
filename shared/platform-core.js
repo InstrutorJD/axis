@@ -286,11 +286,12 @@
 
       <div class="app-container">
         <div class="tabs" id="mainNavTabs">
-          <button class="tab-btn active" data-tab="aulas">Conteúdos</button>
+          <button class="tab-btn active" data-tab="aulas" title="Conteúdos">Conteúdos</button>
           <button class="tab-btn disabled" id="tabBtnJogos" data-tab="jogos">Jogos 🔒</button>
           ${cfg.id === 'jogos' || cfg.arcadeConvidada ? `<button class="quick-action-btn" id="btnOpenArcade" title="Abrir o Arcade da Turma (os jogos que a turma publicou no GitHub Pages) numa aba nova">🕹️ Arcade</button>` : ''}
-          ${currentUser.role === 'professor' ? `<button class="tab-btn" data-tab="gestao">Gestão 🛠️</button>` : ''}
+          ${currentUser.role === 'professor' ? `<button class="tab-btn" data-tab="gestao" title="Gestão">Gestão 🛠️</button>` : ''}
           <div class="nav-right-group">
+            <button type="button" class="quick-token-btn" id="btnCalendario" title="Calendário escolar" aria-label="Calendário escolar">📅</button>
             <button type="button" class="quick-token-btn github-btn" id="btnGithubLinks" title="GitHub" aria-label="GitHub">${window.PortalGithub ? window.PortalGithub.SVG : 'GH'}</button>
             ${currentUser.role === 'professor' ? `<button class="quick-token-btn" id="btnQuickToken" title="Ver/gerar o token de Dar Visto e Pular Etapa">🔑</button>` : ''}
             <button class="tab-btn profile-tab-btn" data-tab="perfil" id="btnPerfilTab" title="Meu perfil e personalização do portal">
@@ -1489,7 +1490,7 @@
     if (isUnlocked) {
       btnJogos.classList.remove('disabled');
       btnJogos.textContent = 'Jogos 🎮';
-      btnJogos.removeAttribute('title');
+      btnJogos.title = 'Jogos';
     } else {
       btnJogos.classList.add('disabled');
       btnJogos.textContent = 'Jogos 🔒';
@@ -5711,6 +5712,10 @@
     document.getElementById('btnAbrirPersonalizacao')?.addEventListener('click', openPersonalizacao);
     // Ícone do GitHub (todos): aluno cadastra os próprios links; professor
     // vê os da turma aberta (roster de turmaStudents()). Ver shared/github-links.js.
+    // Botão 📅 (todos): calendário escolar, lista fixa em shared/calendario-eventos.js.
+    document.getElementById('btnCalendario').addEventListener('click', () => {
+      if (window.PortalCalendario) window.PortalCalendario.abrir();
+    });
     document.getElementById('btnGithubLinks').addEventListener('click', () => {
       if (!window.PortalGithub) return;
       window.PortalGithub.abrir({ client: sbClient, user: currentUser, alunos: turmaStudents(), turmaLabel: cfg.label });
