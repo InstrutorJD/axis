@@ -133,7 +133,6 @@ Regras gerais:
 | `professor/controle.html` | professor (celular) | Passador de slides remoto |
 | `professor/telao.html` | professor (TV) | Telão da sala: relógio, banheiro, pausas, objetivos |
 | `professor/revisao.html` | professor (TV) | Telão do quiz "Responde Aí!" |
-| `professor/luta.html` + `joystick.html` | professor; celular sem login | Jogo de luta "Punho Lendário" com celular como controle |
 | `professor/conhecimentos.html` | só professor | Notas conectadas estilo Obsidian |
 | `professor/projetos.html` | só professor | Caderno de projetos |
 | `materiais/*` | — | Aulas em `.md` do Criar Material e páginas de apoio (checklist, prompts, agente de requisitos) |
@@ -373,12 +372,8 @@ Todos ficam no portal, liberados conforme a seção 6.3.
 |---|---|---|
 | **GitHack OS** (`games/jogo.html`) | Simulação de terminal de cibersegurança: cada aluno é um nó com IP de sessão rotativo, carteira de moeda fictícia (JDCoin), pastas, blindagem; pode "hackear" colegas da mesma turma, criptografar a carteira por 2 min, força bruta limitada | Ranking "hacker com mais ataques"; transferências validadas no banco, isolamento por turma |
 | **Digitação** | Teste de 30 s; combo "em chamas" a cada 5 palavras certas | PPM |
-| **Campo Minado — Lógica com JS** | O aluno programa um robô com sensores: `mover(dir)` devolve resultado, `perigo(dir)`, `posicao()`, `distanciaAteBandeira()`; o código roda numa simulação e depois a tela reproduz. Níveis infinitos com mais minas | Nível alcançado |
 | **Torre do Código** | 15 andares, cada um com um terminal (variáveis, funções, `if/else`, `switch`, listas, `for...of`, `filter`, objetos) que libera poderes; chefão Rei Bug | 100 + bônus por andar, bônus de tempo ao vencer |
-| **Fuga do Bug** | Plataforma de armadilhas, 10 fases com checkpoints | — |
 | **QuizRush da Turma** | Quiz ao vivo síncrono (detalhe abaixo) | 500–1000 por acerto rápido |
-| **Corrida do Bug** | Fuga do Bug + QuizRush: todos correm a mesma fase; cada checkpoint é uma pergunta; errou volta ao checkpoint anterior; errar 2× seguidas no mesmo checkpoint perde 200 | Placar ao vivo + recorde |
-| **Punho Lendário** (só professor) | Jogo de luta (seção 17.4) | Recorde local |
 
 **Placar competitivo dos minigames** (`game_scores`): guarda o **melhor** resultado de cada aluno por jogo **no bimestre atual**; botão "🏆 Ranking da Turma" com top 10 ao vivo (aqui os nomes aparecem de propósito). Sem Supabase, recorde só local.
 
@@ -448,13 +443,6 @@ Página estilo site de joguinhos com os jogos que os alunos de **Jogos Digitais*
 - Resumo com avisos (chamada pendente, dia com chamada sem conteúdo, datas futuras).
 - Opcional: **arquivo de notas** do bimestre (nota salva no banco: manual ou congelada), também com chave.
 - O CSV é lido por agentes (skills) que lançam nos sistemas oficiais.
-
-### 17.4 Punho Lendário (`professor/luta.html`)
-- Jogo de luta 2D (Phaser 3 + canvas), só aberto pelo professor (aparece na aba Jogos só para ele).
-- **1 jogador**: 3 fases com ondas de inimigos variados, caixas/barris com itens, chefão com fúria; golpes, combos e comandos especiais (bola de energia, punho do dragão, furacão, super), agarrão, provocações.
-- **X1**: dois alunos, melhor de 3 rounds de 99 s.
-- **Celular como joystick** (`joystick.html`, sem login): QR Code; analógico + botões; vibra ao apanhar. Canal broadcast; J1/J2 pelo primeiro a falar.
-- Som 100% sintetizado (Web Audio); teclado como alternativa.
 
 ### 17.5 Conhecimentos (`professor/conhecimentos.html`) — só professor
 - Notas em Markdown (editar/visualizar, salva sozinho), `[[links]]` entre notas com autocompletar, renomear atualiza links, `#tags`, callouts, tarefas.
@@ -531,7 +519,7 @@ Script único e idempotente: `sql/supabase-setup-completo.sql` (fonte da verdade
 | `exam_guard_events` | Saídas de tela (advertência/bloqueio) e resolução |
 | `game_scores` | Melhor score por aluno × jogo (texto livre) com data |
 | `quizrush_sessions/players/answers/powers/penalties` | Partidas do QuizRush |
-| `corridadobug_sessions/players/progress` | Partidas da Corrida do Bug |
+| `corridadobug_sessions/players/progress` | Partidas da Corrida do Bug — sem uso desde 08/12/2026 (jogo removido) |
 | `node_wallet_locks` (+ `network_nodes`, `node_permissions`, `node_shields` criadas fora do script) | Jogo GitHack OS |
 | `user_preferences` | Personalização, layout do painel, aulas excluídas do Criar Material |
 | `student_github_links` | Repositório e Pages do aluno |
@@ -565,9 +553,8 @@ Script único e idempotente: `sql/supabase-setup-completo.sql` (fonte da verdade
 | Atividade dos alunos | mudanças em `student_activity` |
 | Alertas de saída de tela | mudanças em `exam_guard_events` |
 | Placar dos minigames | mudanças em `game_scores` |
-| QuizRush / Corrida do Bug | mudanças nas tabelas das partidas (cliente sempre reconsulta a linha) |
+| QuizRush | mudanças nas tabelas das partidas (cliente sempre reconsulta a linha) |
 | Passador de slides | broadcast `slides_remoto_<sala>` |
-| Punho Lendário | broadcast `luta_<sala>` |
 | Responde Aí! | broadcast `revisao_<sala>` |
 
 ---

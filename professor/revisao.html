@@ -133,7 +133,7 @@
 <div class="r-dica">Espaço / → avança · F tela cheia</div>
 <script>
 (async function () {
-  // Só o professor abre (mesma regra do painel e do Punho Lendário).
+  // Só o professor abre (mesma regra do painel).
   const user = await window.PortalSession.requireUser('../index.html');
   if (!user) return;
   if (user.role !== 'professor') { window.location.href = '../index.html'; return; }

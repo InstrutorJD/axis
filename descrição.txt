@@ -100,12 +100,8 @@ misturar dado entre as duas turmas:
 
 JOGOS E GAMIFICAÇÃO
 
-- Minigames (Digitação, Campo Minado) com placar da turma em tempo real
-  (Realtime do Supabase) — Campo Minado é progressão infinita, cada
-  bandeira aumenta a dificuldade do próximo campo; no Campo Minado, o
-  código do aluno controla um robô que "sente" o ambiente (mina, parede,
-  distância até a bandeira) e decide o próximo passo, em vez de seguir
-  uma lista de movimentos decidida de antemão.
+- Minigames (Digitação, Torre do Código) com placar da turma em tempo real
+  (Realtime do Supabase).
 - QuizRush: quiz ao vivo pra turma inteira, com cronômetro e pontuação
   por velocidade + acerto. As perguntas vêm automaticamente do gabarito
   de qualquer aula teórica já existente — o professor não cadastra nada

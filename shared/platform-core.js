@@ -4868,12 +4868,6 @@
       icon: '⌨️',
       src: '../../games/digitacao.html'
     },
-    campominado: {
-      title: 'Campo Minado — Lógica com JavaScript',
-      desc: 'Programe o robô em JavaScript para desviar das minas e chegar à bandeira.',
-      icon: '💣',
-      src: '../../games/campo-minado.html'
-    },
     quizrush: {
       title: 'QuizRush da Turma',
       desc: currentUser.role === 'professor'
@@ -4882,39 +4876,12 @@
       icon: '🎉',
       src: '../../games/quizrush.html'
     },
-    fugadobug: {
-      title: 'Fuga do Bug — Plataforma de Armadilhas',
-      desc: 'Fuja da branch antes do rebase te apagar: 10 fases, da mais tranquila à mais cruel, com plataformas falsas, serras, blocos que caem, molas e chão que desmorona. Morrer faz parte — memorize o padrão e chegue na bandeira.',
-      icon: '🩹',
-      src: '../../games/fuga-do-bug.html'
-    },
-    corridadobug: {
-      title: 'Corrida do Bug — QuizRush ao Vivo',
-      desc: currentUser.role === 'professor'
-        ? 'Hospede uma corrida ao vivo: a turma inteira joga a mesma fase do Fuga do Bug, mas cada checkpoint é uma pergunta (do gabarito de uma aula) — acertou segue a corrida, errou volta pro checkpoint anterior, errar 2x seguidas no mesmo checkpoint custa pontos.'
-        : 'Entre na corrida ao vivo criada pelo professor: mesma fase do Fuga do Bug pra todo mundo, mas cada checkpoint tem uma pergunta — acertar rápido rende mais pontos, errar 2x seguidas no mesmo checkpoint custa pontos.',
-      icon: '🏁',
-      src: '../../games/corrida-do-bug.html'
-    },
     torredocodigo: {
       title: 'Torre do Código — A Escalada do Programador',
       desc: 'Suba os 13 andares da torre programando em JavaScript: cada terminal pede um código (do primeiro let até listas, laços, switch e objetos) que vira poder do herói na batalha, até o Rei Bug no topo. Vale ranking da turma, não vale nota.',
       icon: '🗼',
       src: '../../games/torre-do-codigo.html'
     },
-    // Só professor: o jogo exige login de professor (é ele quem projeta, os
-    // alunos jogam pelo celular de controle, professor/joystick.html, sem
-    // login). Abre em nova aba em vez do iframe — precisa de tela cheia,
-    // teclado e áudio liberados na própria página.
-    ...(currentUser.role === 'professor' ? {
-      punholendario: {
-        title: 'Punho Lendário — Luta com o Celular de Controle',
-        desc: 'Jogo de luta para projetar na sala: os alunos jogam usando o celular como controle.',
-        icon: '🥋',
-        src: '../../professor/luta.html',
-        novaAba: true
-      }
-    } : {})
     };
   }
 

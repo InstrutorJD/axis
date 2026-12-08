@@ -1,5 +1,5 @@
 // Placar competitivo dos minigames (games/digitacao.html,
-// games/campo-minado.html, ...), por turma. Guarda só o MELHOR
+// games/torre-do-codigo.html, ...), por turma. Guarda só o MELHOR
 // resultado de cada aluno em cada jogo (game_scores) e desenha um
 // painel de ranking reaproveitável — visual consistente entre jogos,
 // sem duplicar CSS/HTML em cada um.

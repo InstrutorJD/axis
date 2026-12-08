@@ -60,7 +60,7 @@ window.QuizRushEngine = (function () {
   // já encerrado, ainda não começou, ou entre um bimestre e outro — ou com
   // "Liberar em" ainda no futuro. Trilha
   // sem bimestre atribuído (ou bimestre sem datas) nunca entra aqui. O
-  // QuizRush e a Corrida do Bug só oferecem módulos das trilhas atuais.
+  // O QuizRush só oferece módulos das trilhas atuais.
   //
   // `fora.liberadas` guarda as trilhas com "Liberar em" preenchido: trilha
   // do plano de ensino (dataAula no config.js) sem essa data ainda não foi
