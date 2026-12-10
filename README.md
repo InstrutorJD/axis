@@ -7,6 +7,12 @@
 > testes (`tests/`; o deploy agora publica direto). As seções abaixo que falam
 > de trilhas específicas descrevem o que existia — o código está no histórico
 > do git (commit `ea2fdf6`).
+>
+> **Conteúdo novo desde então:** em Sistemas, a matéria **SAEP** (trilha
+> "Simulado SAEP"): 60 questões em 6 blocos de 10
+> (`turmas/sistemas/aulas/saep-bloco1..6.md`), cada bloco no motor da teoria
+> (`shared/aula-md.js`) — conclui com 80% de acerto. Sem capacidade, porque o
+> simulado cobre o curso inteiro.
 
 ## Diretrizes de conteúdo educacional
 

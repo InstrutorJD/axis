@@ -19,7 +19,68 @@ window.TURMA_CONFIG_SISTEMAS = {
   codigoTurma: '2º DS',
   // Rótulo da coluna "Nota 3" em Lançar Notas (shared/platform-core.js).
   nota3Label: 'Prova Final',
-  materias: [],
+  materias: [
+    {
+      // Simulado do SAEP: 60 questões (importadas de um quiz do Blooket)
+      // em 6 blocos de 10. Cada bloco usa o motor da teoria
+      // (shared/aula-md.js): conclui com 80% de acerto.
+      // Sem capacidade: o simulado cobre o curso inteiro, não uma capacidade.
+      key: 'saep',
+      label: 'SAEP',
+      icon: '📝',
+      trilhas: [
+        {
+          key: 'saep-simulado',
+          label: 'Simulado SAEP',
+          desc: 'Questões no estilo da prova do SAEP: redes, lógica, banco de dados, eletrônica, IoT, documentação e engenharia de software.',
+          modules: [
+            {
+              key: 'bloco1', title: 'Simulado SAEP — Bloco 1',
+              desc: 'Questões 1 a 10 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco1.html', telaCheia: true,
+              progressKey: 'saep_bloco1_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'bloco2', title: 'Simulado SAEP — Bloco 2',
+              desc: 'Questões 11 a 20 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco2.html', telaCheia: true,
+              progressKey: 'saep_bloco2_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'bloco3', title: 'Simulado SAEP — Bloco 3',
+              desc: 'Questões 21 a 30 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco3.html', telaCheia: true,
+              progressKey: 'saep_bloco3_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'bloco4', title: 'Simulado SAEP — Bloco 4',
+              desc: 'Questões 31 a 40 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco4.html', telaCheia: true,
+              progressKey: 'saep_bloco4_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'bloco5', title: 'Simulado SAEP — Bloco 5',
+              desc: 'Questões 41 a 50 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco5.html', telaCheia: true,
+              progressKey: 'saep_bloco5_progress_', progressMode: 'flag',
+              hasGabarito: true
+            },
+            {
+              key: 'bloco6', title: 'Simulado SAEP — Bloco 6',
+              desc: 'Questões 51 a 60 do simulado.',
+              icon: '📝', src: 'atividades/saep-bloco6.html', telaCheia: true,
+              progressKey: 'saep_bloco6_progress_', progressMode: 'flag',
+              hasGabarito: true
+            }
+          ]
+        }
+      ]
+    }
+  ],
   // Insígnias da trilha "Curso de Desenvolvimento de Sistemas" (ver aba
   // Perfil, só aluno). Progressivas por % geral de conclusão
   // (student_module_progress) — minPct:0 é tratada à parte em platform-
